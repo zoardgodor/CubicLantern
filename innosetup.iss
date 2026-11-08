@@ -2,7 +2,7 @@
 ; SEE THE DOCUMENTATION FOR DETAILS ON CREATING INNO SETUP SCRIPT FILES!
 ; Non-commercial use only
 
-#define MyAppName "https://zoardgodor.github.io/CubicLantern/"
+#define MyAppName "CubicLantern"
 #define MyAppVersion "1.2.0"
 #define MyAppPublisher "Zoárd Gódor"
 #define MyAppURL "https://zoardgodor.github.io/CubicLantern/"
