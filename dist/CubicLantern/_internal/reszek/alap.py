@@ -29,7 +29,7 @@ from PySide6.QtGui import QAction, QDesktopServices, QIcon
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
     QListWidget, QListWidgetItem, QStackedWidget, QDialog, QDialogButtonBox, QLineEdit,
-    QComboBox, QCheckBox, QSpinBox, QTabWidget, QScrollArea, QFormLayout, QPlainTextEdit,
+    QComboBox, QCheckBox, QSpinBox, QDoubleSpinBox, QTabWidget, QScrollArea, QFormLayout, QPlainTextEdit,
     QProgressBar, QMessageBox, QFileDialog, QFrame, QGroupBox, QButtonGroup, QSystemTrayIcon, QMenu
 )
 
