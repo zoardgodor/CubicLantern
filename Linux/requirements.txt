@@ -1,3 +1,4 @@
 PySide6>=6.6
 psutil>=5.9
 pyinstaller>=6.22
+tomli>=2.0; python_version < "3.11"

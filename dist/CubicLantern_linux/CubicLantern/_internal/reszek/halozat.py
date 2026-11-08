@@ -154,7 +154,10 @@ playitcimminta = re.compile(r"\b([a-z0-9][a-z0-9\-\.]*\.(?:ply\.gg|joinmc\.link|
 
 
 def keres(url, idokorlat=30):
-    kerelem = urllib.request.Request(url, headers={"User-Agent": ugynok})
+    fejlecek = {"User-Agent": ugynok}
+    if "/releases/assets/" in url:
+        fejlecek["Accept"] = "application/octet-stream"
+    kerelem = urllib.request.Request(url, headers=fejlecek)
     return urllib.request.urlopen(kerelem, timeout=idokorlat)
 
 
@@ -172,18 +175,26 @@ def fajlletoltes(url, cel, haladas=None):
     cel = Path(cel)
     cel.parent.mkdir(parents=True, exist_ok=True)
     resz = cel.with_name(cel.name + ".resz")
-    with keres(url, 60) as valasz, open(resz, "wb") as kimenet:
-        osszes = int(valasz.headers.get("Content-Length") or 0)
-        kesz = 0
-        while True:
-            blokk = valasz.read(65536)
-            if not blokk:
-                break
-            kimenet.write(blokk)
-            kesz += len(blokk)
-            if haladas and osszes:
-                haladas(int(kesz * 100 / osszes))
-    resz.replace(cel)
+    for probalkozas in range(3):
+        try:
+            with keres(url, 60) as valasz, open(resz, "wb") as kimenet:
+                osszes = int(valasz.headers.get("Content-Length") or 0)
+                kesz = 0
+                while True:
+                    blokk = valasz.read(65536)
+                    if not blokk:
+                        break
+                    kimenet.write(blokk)
+                    kesz += len(blokk)
+                    if haladas and osszes:
+                        haladas(int(kesz * 100 / osszes))
+            resz.replace(cel)
+            return
+        except urllib.error.HTTPError as hiba:
+            resz.unlink(missing_ok=True)
+            if hiba.code < 500 or probalkozas == 2:
+                raise
+            time.sleep(2 ** probalkozas)
 
 
 def fajlkivonat(ut, algoritmus):
@@ -268,6 +279,13 @@ def eszkozvalasztas(eszkozok):
     if jeloltek:
         return jeloltek[0]
     return None
+
+
+def eszkozletoltesurl(eszkoz):
+    azonosito = eszkoz.get("id")
+    if azonosito:
+        return "https://api.github.com/repos/Pumpkin-MC/Pumpkin/releases/assets/%s" % azonosito
+    return eszkoz["browser_download_url"]
 
 
 mojangcache = {}
@@ -473,7 +491,7 @@ def jarfrissitesadatok(mappa):
                 return None
         if meta.get("jar_version") == verzio:
             return None
-        return {"tipus": tipus, "verzio": verzio, "kulcs": "jar_version", "ertek": verzio, "url": eszkoz["browser_download_url"], "cel": meta.get("fajl") or "pumpkin", "hash_algoritmus": algoritmus, "hash": digest}
+        return {"tipus": tipus, "verzio": verzio, "kulcs": "jar_version", "ertek": verzio, "url": eszkozletoltesurl(eszkoz), "cel": meta.get("fajl") or "pumpkin", "hash_algoritmus": algoritmus, "hash": digest}
     return None
 
 

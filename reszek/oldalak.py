@@ -104,6 +104,129 @@ class beallitasszerkeszto(QWidget):
                 mezo.setText(ertek)
 
 
+def pumpkin_toml_ertek(ertek):
+    if isinstance(ertek, bool):
+        return "true" if ertek else "false"
+    if isinstance(ertek, str):
+        return json.dumps(ertek, ensure_ascii=False)
+    if isinstance(ertek, list):
+        return "[" + ", ".join(pumpkin_toml_ertek(elem) for elem in ertek) + "]"
+    if isinstance(ertek, float):
+        return repr(ertek)
+    return str(ertek)
+
+
+def pumpkin_toml_iras(adat, cel):
+    sorok = []
+
+    def tabla(ertekek, utvonal=()):
+        egyszeru = [(kulcs, ertek) for kulcs, ertek in ertekek.items() if not isinstance(ertek, dict)]
+        if utvonal:
+            if sorok:
+                sorok.append("")
+            sorok.append("[" + ".".join(utvonal) + "]")
+        for kulcs, ertek in egyszeru:
+            sorok.append("%s = %s" % (kulcs, pumpkin_toml_ertek(ertek)))
+        for kulcs, ertek in ertekek.items():
+            if isinstance(ertek, dict):
+                tabla(ertek, utvonal + (kulcs,))
+
+    tabla(adat)
+    Path(cel).write_text("\n".join(sorok) + "\n", encoding="utf-8")
+
+
+def pumpkin_toml_lapos(adat, utvonal=()):
+    lapos = []
+    for kulcs, ertek in adat.items():
+        teljes = utvonal + (kulcs,)
+        if isinstance(ertek, dict):
+            lapos.extend(pumpkin_toml_lapos(ertek, teljes))
+        else:
+            lapos.append((".".join(teljes), ertek, utvonal[0] if utvonal else "general"))
+    return lapos
+
+
+class pumpkinszerkeszto(QWidget):
+    def __init__(self, szerver, szulo=None):
+        super().__init__(szulo)
+        self.szerver = szerver
+        self.mezok = {}
+        self.adat = None
+        fo = QVBoxLayout(self)
+        self.tabok = QTabWidget()
+        fo.addWidget(self.tabok)
+        self.betoltes()
+
+    def fajl(self):
+        return self.szerver.mappa / "pumpkin.toml"
+
+    def betoltes(self):
+        try:
+            try:
+                import tomllib
+            except ImportError:
+                import tomli as tomllib
+            self.adat = tomllib.loads(self.fajl().read_text(encoding="utf-8"))
+            self.urlapok()
+        except Exception as hiba:
+            self.adat = None
+            cimke = QLabel(str(hiba))
+            cimke.setWordWrap(True)
+            self.tabok.addTab(cimke, "PumpkinMC")
+
+    def urlapok(self):
+        csoportok = {}
+        for kulcs, ertek, csoport in pumpkin_toml_lapos(self.adat):
+            csoportok.setdefault(csoport, []).append((kulcs, ertek))
+        for csoport, mezok in csoportok.items():
+            oldal = QWidget()
+            urlap = QFormLayout(oldal)
+            urlap.setContentsMargins(12, 12, 12, 12)
+            for kulcs, ertek in mezok:
+                if isinstance(ertek, bool):
+                    mezo = QCheckBox()
+                    mezo.setChecked(ertek)
+                elif isinstance(ertek, int):
+                    mezo = QSpinBox()
+                    mezo.setRange(-2147483648, 2147483647)
+                    mezo.setValue(ertek)
+                elif isinstance(ertek, float):
+                    mezo = QDoubleSpinBox()
+                    mezo.setRange(-2147483648, 2147483647)
+                    mezo.setDecimals(6)
+                    mezo.setValue(ertek)
+                else:
+                    mezo = QLineEdit(json.dumps(ertek, ensure_ascii=False) if isinstance(ertek, list) else str(ertek))
+                mezo.setToolTip(kulcs)
+                self.mezok[kulcs] = (mezo, ertek)
+                urlap.addRow(QLabel(kulcs + ":"), mezo)
+            gorgeto = QScrollArea()
+            gorgeto.setWidgetResizable(True)
+            gorgeto.setFrameShape(QFrame.Shape.NoFrame)
+            gorgeto.setWidget(oldal)
+            self.tabok.addTab(gorgeto, csoport)
+
+    def ertekek(self):
+        adat = json.loads(json.dumps(self.adat))
+        for kulcs, (mezo, eredeti) in self.mezok.items():
+            cel = adat
+            reszek = kulcs.split(".")
+            for resz in reszek[:-1]:
+                cel = cel[resz]
+            if isinstance(eredeti, bool):
+                ertek = mezo.isChecked()
+            elif isinstance(eredeti, int):
+                ertek = mezo.value()
+            elif isinstance(eredeti, float):
+                ertek = mezo.value()
+            elif isinstance(eredeti, list):
+                ertek = json.loads(mezo.text())
+            else:
+                ertek = mezo.text()
+            cel[reszek[-1]] = ertek
+        return adat
+
+
 class keszitomunka(QThread):
     uzenet = Signal(str)
     haladas = Signal(int)
@@ -220,7 +343,7 @@ class keszitomunka(QThread):
             if not eszkoz:
                 raise RuntimeError("PumpkinMC binary not found for this platform")
             nev = "pumpkin.exe"
-            fajlletoltes(eszkoz["browser_download_url"], mappa / nev, self.haladas.emit)
+            fajlletoltes(eszkozletoltesurl(eszkoz), mappa / nev, self.haladas.emit)
             meta["fajl"] = nev
             meta["verzio"] = "latest"
             meta["jar_version"] = str(kiadas.get("tag_name") or kiadas.get("name") or "latest")
@@ -260,7 +383,7 @@ class letrehozoablak(QDialog):
         urlap.addRow(t("tipus") + ":", self.tipusdoboz)
         urlap.addRow(t("verzio") + ":", verziosor)
         fo.addLayout(urlap)
-        self.pumpkincimke = QLabel(t("pumpkin_fejlesztes") + "\n" + t("pumpkin_gep") + "\n" + t("pumpkin_kezi"))
+        self.pumpkincimke = QLabel(t("pumpkin_fejlesztes") + "\n" + t("pumpkin_gep"))
         self.pumpkincimke.setObjectName("figyelmeztetes")
         self.pumpkincimke.setWordWrap(True)
         fo.addWidget(self.pumpkincimke)
@@ -484,7 +607,7 @@ class iranyitooldal(QWidget):
         gombok.addStretch()
         fo.addLayout(gombok)
         if tipus == "pumpkin":
-            figyelmeztetes = QLabel(t("pumpkin_fejlesztes") + " " + t("pumpkin_gep") + " " + t("pumpkin_kezi"))
+            figyelmeztetes = QLabel(t("pumpkin_fejlesztes") + " " + t("pumpkin_gep"))
             figyelmeztetes.setObjectName("figyelmeztetes")
             figyelmeztetes.setWordWrap(True)
             fo.addWidget(figyelmeztetes)
@@ -1448,14 +1571,19 @@ class beallitasoldal(QWidget):
             fo.addWidget(self.jarfrissitesgomb, 0, Qt.AlignmentFlag.AlignLeft)
             QTimer.singleShot(0, self.jarfrissiteskeresese)
         if self.tipus == "pumpkin":
-            figyelmeztetes = QLabel(t("pumpkin_fejlesztes") + "\n" + t("pumpkin_gep") + "\n" + t("pumpkin_kezi"))
+            figyelmeztetes = QLabel(t("pumpkin_fejlesztes") + "\n" + t("pumpkin_gep"))
             figyelmeztetes.setObjectName("figyelmeztetes")
             figyelmeztetes.setWordWrap(True)
             fo.addWidget(figyelmeztetes)
+            self.szerkeszto = pumpkinszerkeszto(szerver)
+            fo.addWidget(self.szerkeszto, 1)
+            mentesgomb = QPushButton(t("mentes"))
+            mentesgomb.setObjectName("elsodleges")
+            mentesgomb.clicked.connect(self.pumpkinmentes)
+            fo.addWidget(mentesgomb, 0, Qt.AlignmentFlag.AlignLeft)
             mappagomb = QPushButton(t("pumpkin_mappa"))
             mappagomb.clicked.connect(lambda: mappamegnyitas(szerver.mappa))
             fo.addWidget(mappagomb, 0, Qt.AlignmentFlag.AlignLeft)
-            fo.addStretch()
         else:
             if self.tipus in javatipusok:
                 javacimke = QLabel(t("java_info", verzio=szerver.meta.get("java")))
@@ -1545,6 +1673,8 @@ class beallitasoldal(QWidget):
     def frissit(self):
         if self.szerkeszto is None:
             return
+        if self.tipus == "pumpkin":
+            return
         adat = tulajdonsagolvasas(self.szerver.mappa / "server.properties", self.escape())
         self.szerkeszto.feltoltes(adat)
         self.szerkeszto.ramallitas(self.szerver.meta.get("ram") or 2048)
@@ -1559,6 +1689,18 @@ class beallitasoldal(QWidget):
         if self.szerver.fut():
             uzenet += "\n" + t("ujrainditas_kell")
         QMessageBox.information(self, t("kesz"), uzenet)
+
+    def pumpkinmentes(self):
+        if self.szerver.fut():
+            QMessageBox.warning(self, t("figyelem"), t("elobb_alljon_le"))
+            return
+        if self.szerkeszto.adat is None:
+            return
+        try:
+            pumpkin_toml_iras(self.szerkeszto.ertekek(), self.szerkeszto.fajl())
+            QMessageBox.information(self, t("kesz"), t("mentve"))
+        except Exception as hiba:
+            QMessageBox.critical(self, t("hiba"), str(hiba))
 
     def torles(self):
         if self.szerver.fut():
