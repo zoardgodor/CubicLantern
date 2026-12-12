@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     architektura: Any
     platformnev: Any
     fajlletoltes: Any
+    fajlkivonat: Any
     jsonlekeres: Any
     eszkozvalasztas: Any
     mappakeszites: Any
@@ -44,12 +45,25 @@ def javaletoltes(foverzio, haladas=None):
     if letezo:
         return letezo
     arch = "aarch64" if architektura() == "arm64" else "x64"
-    url = "https://api.adoptium.net/v3/binary/latest/%d/ga/%s/%s/jre/hotspot/normal/eclipse" % (foverzio, platformnev(), arch)
+    kiadasok = jsonlekeres(
+        "https://api.adoptium.net/v3/assets/latest/%d/hotspot?architecture=%s&image_type=jre&os=%s&vendor=eclipse"
+        % (foverzio, arch, platformnev())
+    )
+    if not kiadasok:
+        raise RuntimeError("No matching Eclipse Temurin Java runtime was found.")
+    csomag = kiadasok[0].get("binary", {}).get("package", {})
+    url = csomag.get("link")
+    sha256 = str(csomag.get("checksum") or "").lower()
+    if not url or not re.fullmatch(r"[0-9a-f]{64}", sha256):
+        raise RuntimeError("Eclipse Temurin Java package metadata has no valid SHA-256 checksum.")
     ideiglenes = javamappa / ("letoltes_%d.pkg" % foverzio)
     fajlletoltes(url, ideiglenes, haladas)
+    if fajlkivonat(ideiglenes, "sha256") != sha256:
+        ideiglenes.unlink(missing_ok=True)
+        raise RuntimeError("Java package SHA-256 checksum mismatch.")
     cel = javamappa / str(foverzio)
     if cel.exists():
-        shutil.rmtree(cel, ignore_errors=True)
+        shutil.rmtree(cel)
     cel.mkdir(parents=True)
     try:
         with zipfile.ZipFile(ideiglenes) as archivum:
@@ -60,6 +74,14 @@ def javaletoltes(foverzio, haladas=None):
     if not ut:
         raise RuntimeError("Java")
     return ut
+
+
+def javamappatorles():
+    if javamappa.is_symlink():
+        raise RuntimeError("The managed Java directory must not be a symbolic link.")
+    if javamappa.exists():
+        shutil.rmtree(javamappa)
+    javamappa.mkdir(parents=True, exist_ok=True)
 
 
 def playitletoltes(haladas=None):

@@ -8,6 +8,7 @@ A CubicLantern Server Manager egy PySide6-alapú alkalmazás Minecraft Java-, Be
 
 - Vanilla, Paper, Purpur, Fabric, Forge, NeoForge, Bedrock és PumpkinMC szerver létrehozása.
 - Java-, szerver- és Bedrock-fájlok automatikus letöltése.
+- A letöltött Java-futtatók törlése a főablakból; a szerverfájlok megmaradnak, a Java szükség esetén újra letöltődik.
 - Automatikus Paper-, Purpur- és PumpkinMC-frissítéskeresés a szerver megnyitásakor, opcionális letöltéssel.
 - Az alkalmazás induláskor ellenőrzi az új kiadást; a verziók a `docs/version.txt` fájlban és a platformforrásokban vannak megadva.
 - `server.properties` szerkesztő, világkezelő, játékoskezelő, mod- és pluginkezelés.

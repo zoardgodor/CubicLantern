@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
     QListWidget, QListWidgetItem, QStackedWidget, QDialog, QDialogButtonBox, QLineEdit,
     QComboBox, QCheckBox, QSpinBox, QDoubleSpinBox, QTabWidget, QScrollArea, QFormLayout, QPlainTextEdit,
-    QProgressBar, QMessageBox, QFileDialog, QFrame, QGroupBox, QButtonGroup, QSystemTrayIcon, QMenu
+    QProgressBar, QMessageBox, QFileDialog, QFrame, QGroupBox, QButtonGroup, QSystemTrayIcon, QMenu, QStyle
 )
 
 try:

@@ -1,3 +1,6 @@
+import re
+
+
 def mappakeszites():
     regi_adatmappamigracio()
     for mappa in (adatmappa, szerverekmappa, javamappa, playitmappa, pinggymappa):
@@ -98,7 +101,10 @@ def metabetoltes(mappa):
 
 
 def metamentes(mappa, adat):
-    (Path(mappa) / "mcmaker.json").write_text(json.dumps(adat, indent=2), encoding="utf-8")
+    cel = Path(mappa) / "mcmaker.json"
+    ideiglenes = cel.with_name(cel.name + ".tmp")
+    ideiglenes.write_text(json.dumps(adat, indent=2), encoding="utf-8")
+    ideiglenes.replace(cel)
 
 
 def mappamegnyitas(ut):
@@ -126,15 +132,20 @@ def backupkeszites(mappa, tipus, adat):
         raise RuntimeError(t("vilag_nincs_mit_menteni"))
     elo_tag = re.sub(r"[^A-Za-z0-9_-]+", "_", str(adat.get("elo_tag") or "backup")).strip("_") or "backup"
     fajl = cel / (elo_tag + "_" + datetime.now().strftime("%Y%m%d_%H%M%S") + ".zip")
+    hibas = 0
     with zipfile.ZipFile(fajl, "w", zipfile.ZIP_DEFLATED) as archivum:
         for vilagmappa in vilagok:
             for gyoker, almappak, fajlok in os.walk(vilagmappa):
                 for nev in fajlok:
+                    if nev == "session.lock":
+                        continue
                     teljes = Path(gyoker) / nev
                     try:
                         archivum.write(teljes, teljes.relative_to(mappa))
                     except OSError:
-                        pass
+                        hibas += 1
+    if hibas:
+        return fajl
     megtart = max(1, int(adat.get("megtart") or 1))
     regi = sorted(cel.glob(elo_tag + "_*.zip"), key=lambda ut: ut.stat().st_mtime, reverse=True)
     for regi_fajl in regi[megtart:]:
@@ -151,14 +162,52 @@ csatlakozasminta = re.compile(r"\]: (?:\[Not Secure\] )?(\w{1,16}) joined the ga
 kilepesminta = re.compile(r"\]: (\w{1,16}) left the game\s*$|Player disconnected: ([^,\r\n]+),")
 claimminta = re.compile(r"https://playit\.gg/claim/[A-Za-z0-9_\-]+")
 playitcimminta = re.compile(r"\b([a-z0-9][a-z0-9\-\.]*\.(?:ply\.gg|joinmc\.link|playit\.plus)(?::\d+)?)", re.IGNORECASE)
+MEGBIZHATO_HOSTOK = (
+    "adoptium.net",
+    "github.com",
+    "githubusercontent.com",
+    "zoardgodor.github.io",
+    "mojang.com",
+    "minecraft.net",
+    "minecraft-services.net",
+    "minecraft.azureedge.net",
+    "papermc.io",
+    "purpurmc.org",
+    "fabricmc.net",
+    "minecraftforge.net",
+    "neoforged.net",
+    "playit.gg",
+)
+
+
+def megbizhato_url(url):
+    try:
+        adat = urllib.parse.urlsplit(str(url))
+        host = (adat.hostname or "").lower().rstrip(".")
+        port = adat.port
+    except (TypeError, ValueError):
+        return False
+    return (
+        adat.scheme.lower() == "https"
+        and not adat.username
+        and not adat.password
+        and port in (None, 443)
+        and any(host == megbizhato or host.endswith("." + megbizhato) for megbizhato in MEGBIZHATO_HOSTOK)
+    )
 
 
 def keres(url, idokorlat=30):
+    if not megbizhato_url(url):
+        raise ValueError("The URL is not from a trusted download source.")
     fejlecek = {"User-Agent": ugynok}
     if "/releases/assets/" in url:
         fejlecek["Accept"] = "application/octet-stream"
     kerelem = urllib.request.Request(url, headers=fejlecek)
-    return urllib.request.urlopen(kerelem, timeout=idokorlat)
+    valasz = urllib.request.urlopen(kerelem, timeout=idokorlat)
+    if not megbizhato_url(valasz.geturl()):
+        valasz.close()
+        raise ValueError("The download redirected to an untrusted source.")
+    return valasz
 
 
 def jsonlekeres(url):
@@ -235,7 +284,14 @@ def verziokulcs(verzio):
     return szamok, utotag
 
 
-def ujabbappverzio(tavoli, helyi=APP_VERSION):
+def ujabbappverzio(tavoli, helyi=None):
+    if helyi is None:
+        try:
+            helyi = APP_VERSION
+        except NameError as hiba:
+            raise RuntimeError(
+                "Load this module through the application entry point to compare app versions."
+            ) from hiba
     tavoli_kulcs = verziokulcs(tavoli)
     helyi_kulcs = verziokulcs(helyi)
     return tavoli_kulcs is not None and helyi_kulcs is not None and tavoli_kulcs > helyi_kulcs
@@ -263,31 +319,23 @@ def architektura():
 
 
 def eszkozvalasztas(eszkozok):
-    archszavak = ("arm64", "aarch64") if architektura() == "arm64" else ("x86_64", "x64", "amd64")
-    tiltott = (".sha256", ".sha1", ".md5", ".zip", ".tar.gz", ".txt", ".sig", ".pdb", ".json", ".deb", ".rpm", ".msi")
-    jeloltek = []
-    for eszkoz in eszkozok:
-        nev = eszkoz["name"].lower()
-        if nev.endswith(tiltott):
-            continue
-        if not any(szo in nev for szo in ("windows", "win")):
-            continue
-        if not nev.endswith(".exe"):
-            continue
-        jeloltek.append(eszkoz)
-    for eszkoz in jeloltek:
-        if any(szo in eszkoz["name"].lower() for szo in archszavak):
-            return eszkoz
-    if jeloltek:
-        return jeloltek[0]
-    return None
+    rendszer = platformnev().lower()
+    if rendszer not in ("windows", "linux"):
+        return None
+    arch = "ARM64" if architektura() == "arm64" else "X64"
+    kiterjesztes = ".exe" if rendszer == "windows" else ""
+    nev = "pumpkin-%s-%s%s" % (arch, rendszer.capitalize(), kiterjesztes)
+    return next(
+        (eszkoz for eszkoz in eszkozok if str(eszkoz.get("name", "")).casefold() == nev.casefold()),
+        None,
+    )
 
 
 def eszkozletoltesurl(eszkoz):
     azonosito = eszkoz.get("id")
-    if azonosito:
-        return "https://api.github.com/repos/Pumpkin-MC/Pumpkin/releases/assets/%s" % azonosito
-    return eszkoz["browser_download_url"]
+    if not re.fullmatch(r"\d+", str(azonosito or "")):
+        raise RuntimeError("PumpkinMC release asset has no trusted GitHub asset ID.")
+    return "https://api.github.com/repos/Pumpkin-MC/Pumpkin/releases/assets/%s" % azonosito
 
 
 mojangcache = {}
@@ -376,10 +424,7 @@ def bedrockadat():
 
 
 def pumpkinkiadas():
-    try:
-        return jsonlekeres("https://api.github.com/repos/Pumpkin-MC/Pumpkin/releases/latest")
-    except Exception:
-        return jsonlekeres("https://api.github.com/repos/Pumpkin-MC/Pumpkin/releases")[0]
+    return jsonlekeres("https://api.github.com/repos/Pumpkin-MC/Pumpkin/releases/latest")
 
 
 def verziolista(tipus):
@@ -484,14 +529,10 @@ def jarfrissitesadatok(mappa):
         if not verzio or not eszkoz:
             raise RuntimeError("PumpkinMC update asset was not found for Windows.")
         algoritmus, digest = eszkozkivonat(eszkoz)
-        if not meta.get("jar_version") and digest:
-            cel = mappa / (meta.get("fajl") or "pumpkin.exe")
-            if cel.is_file() and fajlkivonat(cel, algoritmus) == digest:
-                meta["jar_version"] = verzio
-                meta["jar_" + algoritmus] = digest
-                metamentes(mappa, meta)
-                return None
-        if meta.get("jar_version") == verzio:
+        if algoritmus != "sha256" or not digest:
+            raise RuntimeError("PumpkinMC release SHA-256 checksum is missing.")
+        cel = mappa / (meta.get("fajl") or "pumpkin.exe")
+        if meta.get("jar_version") == verzio and cel.is_file() and fajlkivonat(cel, algoritmus) == digest:
             return None
         return {"tipus": tipus, "verzio": verzio, "kulcs": "jar_version", "ertek": verzio, "url": eszkozletoltesurl(eszkoz), "cel": meta.get("fajl") or "pumpkin.exe", "hash_algoritmus": algoritmus, "hash": digest}
     return None

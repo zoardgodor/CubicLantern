@@ -6,6 +6,7 @@ class beallitasszerkeszto(QWidget):
         self.mezok = {}
         self.ramdoboz = None
         fo = QVBoxLayout(self)
+        fo.setSpacing(14)
         fo.setContentsMargins(0, 0, 0, 0)
         tabok = QTabWidget()
         fo.addWidget(tabok)
@@ -16,6 +17,7 @@ class beallitasszerkeszto(QWidget):
         for csoport in csoportok:
             oldal = QWidget()
             urlap = QFormLayout(oldal)
+            urlap.setSpacing(14)
             urlap.setContentsMargins(12, 12, 12, 12)
             if csoport == "general" and tipus != "bedrock":
                 self.ramdoboz = QSpinBox()
@@ -153,6 +155,7 @@ class pumpkinszerkeszto(QWidget):
         self.mezok = {}
         self.adat = None
         fo = QVBoxLayout(self)
+        fo.setSpacing(14)
         self.tabok = QTabWidget()
         fo.addWidget(self.tabok)
         self.betoltes()
@@ -161,6 +164,20 @@ class pumpkinszerkeszto(QWidget):
         return self.szerver.mappa / "pumpkin.toml"
 
     def betoltes(self):
+        kivalasztott = self.tabok.currentIndex()
+        while self.tabok.count():
+            regi = self.tabok.widget(0)
+            self.tabok.removeTab(0)
+            regi.deleteLater()
+        self.mezok = {}
+        self.adat = None
+        if not self.fajl().exists():
+            cimke = QLabel(t("pumpkin_nincs_toml"))
+            cimke.setWordWrap(True)
+            cimke.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            cimke.setObjectName("halvany")
+            self.tabok.addTab(cimke, "PumpkinMC")
+            return
         try:
             try:
                 import tomllib
@@ -168,6 +185,7 @@ class pumpkinszerkeszto(QWidget):
                 import tomli as tomllib
             self.adat = tomllib.loads(self.fajl().read_text(encoding="utf-8"))
             self.urlapok()
+            self.tabok.setCurrentIndex(max(0, kivalasztott))
         except Exception as hiba:
             self.adat = None
             cimke = QLabel(str(hiba))
@@ -181,6 +199,7 @@ class pumpkinszerkeszto(QWidget):
         for csoport, mezok in csoportok.items():
             oldal = QWidget()
             urlap = QFormLayout(oldal)
+            urlap.setSpacing(14)
             urlap.setContentsMargins(12, 12, 12, 12)
             for kulcs, ertek in mezok:
                 if isinstance(ertek, bool):
@@ -298,8 +317,12 @@ class keszitomunka(QThread):
         self.haladas.emit(0)
         cel = mappa / "server.jar"
         if tipus == "vanilla":
-            url = mojangverzioadat(verzio)["downloads"]["server"]["url"]
+            szerver = mojangverzioadat(verzio)["downloads"]["server"]
+            url = szerver["url"]
             fajlletoltes(url, cel, self.haladas.emit)
+            if fajlkivonat(cel, "sha1") != szerver["sha1"]:
+                cel.unlink(missing_ok=True)
+                raise RuntimeError("Vanilla server JAR checksum mismatch.")
             meta["fajl"] = "server.jar"
         elif tipus == "paper":
             meta["jar_build"], meta["jar_sha256"] = paperjar(verzio, cel, self.haladas.emit)
@@ -343,15 +366,17 @@ class keszitomunka(QThread):
             if not eszkoz:
                 raise RuntimeError("PumpkinMC binary not found for this platform")
             nev = "pumpkin.exe"
+            algoritmus, digest = eszkozkivonat(eszkoz)
+            if algoritmus != "sha256" or not digest:
+                raise RuntimeError("PumpkinMC release SHA-256 checksum is missing.")
             fajlletoltes(eszkozletoltesurl(eszkoz), mappa / nev, self.haladas.emit)
+            if fajlkivonat(mappa / nev, algoritmus) != digest:
+                (mappa / nev).unlink(missing_ok=True)
+                raise RuntimeError("PumpkinMC server file checksum mismatch.")
             meta["fajl"] = nev
             meta["verzio"] = "latest"
             meta["jar_version"] = str(kiadas.get("tag_name") or kiadas.get("name") or "latest")
-            algoritmus, digest = eszkozkivonat(eszkoz)
-            if digest:
-                if fajlkivonat(mappa / nev, algoritmus) != digest:
-                    raise RuntimeError("PumpkinMC server file checksum mismatch.")
-                meta["jar_" + algoritmus] = digest
+            meta["jar_" + algoritmus] = digest
         self.uzenet.emit(t("konfig_iras"))
         if javas:
             (mappa / "eula.txt").write_text("eula=true\n", encoding="utf-8")
@@ -369,7 +394,9 @@ class letrehozoablak(QDialog):
         self.munkas = None
         self.betoltesjel = 0
         fo = QVBoxLayout(self)
+        fo.setSpacing(14)
         urlap = QFormLayout()
+        urlap.setSpacing(14)
         self.nevmezo = QLineEdit()
         self.tipusdoboz = QComboBox()
         for kulcs in tipusnevek:
@@ -383,7 +410,7 @@ class letrehozoablak(QDialog):
         urlap.addRow(t("tipus") + ":", self.tipusdoboz)
         urlap.addRow(t("verzio") + ":", verziosor)
         fo.addLayout(urlap)
-        self.pumpkincimke = QLabel(t("pumpkin_fejlesztes") + "\n" + t("pumpkin_gep"))
+        self.pumpkincimke = QLabel(t("pumpkin_fejlesztes"))
         self.pumpkincimke.setObjectName("figyelmeztetes")
         self.pumpkincimke.setWordWrap(True)
         fo.addWidget(self.pumpkincimke)
@@ -403,6 +430,7 @@ class letrehozoablak(QDialog):
         fo.addWidget(self.uzenetcimke)
         fo.addWidget(self.haladassav)
         gombsor = QHBoxLayout()
+        gombsor.setSpacing(12)
         gombsor.addStretch()
         self.megsemgomb = QPushButton(t("megse"))
         self.letrehozgomb = QPushButton(t("letrehozas"))
@@ -536,6 +564,51 @@ class letrehozoablak(QDialog):
         QMessageBox.critical(self, t("hiba"), uzenet)
 
 
+class parancsbevitel(QLineEdit):
+    def __init__(self):
+        super().__init__()
+        self.elozmeny = []
+        self.hely = 0
+
+    def megjegyzes(self, szoveg):
+        if szoveg.strip():
+            self.elozmeny.append(szoveg)
+        self.hely = len(self.elozmeny)
+
+    def keyPressEvent(self, esemeny):
+        lepes = {Qt.Key.Key_Up: -1, Qt.Key.Key_Down: 1}.get(esemeny.key())
+        if lepes is None or not self.elozmeny:
+            super().keyPressEvent(esemeny)
+            return
+        self.hely = max(0, min(len(self.elozmeny), self.hely + lepes))
+        self.setText(self.elozmeny[self.hely] if self.hely < len(self.elozmeny) else "")
+
+
+class pumpkinsav(QFrame):
+    def __init__(self, szerver):
+        super().__init__()
+        self.szerver = szerver
+        self.setObjectName("figysav")
+        sor = QHBoxLayout(self)
+        sor.setContentsMargins(14, 8, 8, 8)
+        sor.setSpacing(12)
+        szoveg = QLabel(t("pumpkin_fejlesztes"))
+        szoveg.setWordWrap(True)
+        sor.addWidget(szoveg, 1)
+        bezaras = QPushButton("✕")
+        bezaras.setObjectName("sav_bezaras")
+        bezaras.clicked.connect(self.elrejtes)
+        sor.addWidget(bezaras)
+        if szerver.meta.get("pumpkin_figyelmeztetes_elrejtve"):
+            self.hide()
+
+    def elrejtes(self):
+        self.szerver.meta["pumpkin_figyelmeztetes_elrejtve"] = True
+        self.szerver.metamentese()
+        for sav in self.window().findChildren(pumpkinsav):
+            sav.hide()
+
+
 class konzolablak(QDialog):
     def __init__(self, szerver, szulo=None):
         super().__init__(szulo, Qt.WindowType.Window)
@@ -543,6 +616,7 @@ class konzolablak(QDialog):
         self.setWindowTitle(t("konzol_megnyitasa") + " — " + szerver.meta.get("nev", "Minecraft"))
         self.resize(900, 580)
         fo = QVBoxLayout(self)
+        fo.setSpacing(14)
         self.konzol = QPlainTextEdit()
         self.konzol.setObjectName("konzol")
         self.konzol.setReadOnly(True)
@@ -550,7 +624,8 @@ class konzolablak(QDialog):
         self.konzol.setPlainText("\n".join(szerver.sorok))
         fo.addWidget(self.konzol, 1)
         beviteli = QHBoxLayout()
-        self.beviteli = QLineEdit()
+        beviteli.setSpacing(12)
+        self.beviteli = parancsbevitel()
         self.beviteli.setPlaceholderText(t("konzol_bevitel"))
         self.kuldgomb = QPushButton(t("kuldes"))
         self.beviteli.returnPressed.connect(self.kuldes)
@@ -569,6 +644,7 @@ class konzolablak(QDialog):
         szoveg = self.beviteli.text().strip()
         if szoveg and self.szerver.fut():
             self.szerver.parancs(szoveg)
+            self.beviteli.megjegyzes(szoveg)
         self.beviteli.clear()
 
     def frissit(self):
@@ -589,8 +665,10 @@ class iranyitooldal(QWidget):
         self.killgombaktiv = False
         tipus = szerver.tipus()
         fo = QVBoxLayout(self)
+        fo.setSpacing(14)
         fo.setContentsMargins(0, 0, 0, 0)
         gombok = QHBoxLayout()
+        gombok.setSpacing(12)
         self.startgomb = QPushButton(t("start"))
         self.startgomb.setObjectName("zold")
         self.stopgomb = QPushButton(t("stop"))
@@ -605,12 +683,10 @@ class iranyitooldal(QWidget):
         gombok.addWidget(self.stopgomb)
         gombok.addWidget(self.ujragomb)
         gombok.addStretch()
+        gombok.addWidget(self.konzolgomb)
         fo.addLayout(gombok)
         if tipus == "pumpkin":
-            figyelmeztetes = QLabel(t("pumpkin_fejlesztes") + " " + t("pumpkin_gep"))
-            figyelmeztetes.setObjectName("figyelmeztetes")
-            figyelmeztetes.setWordWrap(True)
-            fo.addWidget(figyelmeztetes)
+            fo.addWidget(pumpkinsav(szerver))
             mappagomb = QPushButton(t("pumpkin_mappa"))
             mappagomb.clicked.connect(lambda: mappamegnyitas(szerver.mappa))
             fo.addWidget(mappagomb, 0, Qt.AlignmentFlag.AlignLeft)
@@ -626,14 +702,15 @@ class iranyitooldal(QWidget):
         self.memoriasav.setTextVisible(True)
         fo.addWidget(self.memoriacimke)
         fo.addWidget(self.memoriasav)
-        fo.addWidget(self.konzolgomb, 0, Qt.AlignmentFlag.AlignLeft)
         self.memoriaidozito = QTimer(self)
         self.memoriaidozito.timeout.connect(self.memoriafrissites)
         self.memoriaidozito.start(1000)
         szerver.sorkesz.connect(self.konzolelonesor)
         playitdoboz = QGroupBox(t("playit_doboz"))
         playitelrendezes = QVBoxLayout(playitdoboz)
+        playitelrendezes.setSpacing(14)
         playitsor = QHBoxLayout()
+        playitsor.setSpacing(12)
         self.playitgomb = QPushButton(t("playit_be"))
         self.playitgomb.clicked.connect(self.playitvaltas)
         self.playitcimke = QLabel()
@@ -645,6 +722,7 @@ class iranyitooldal(QWidget):
         self.claimcimke.setVisible(False)
         playitelrendezes.addWidget(self.claimcimke)
         cimsor = QHBoxLayout()
+        cimsor.setSpacing(12)
         cimsor.addWidget(QLabel(t("playit_cim")))
         self.cimmezo = QLineEdit(szerver.meta.get("playitcim", ""))
         self.cimmezo.setPlaceholderText(t("playit_cim_tipp"))
@@ -662,6 +740,7 @@ class iranyitooldal(QWidget):
         self.playitablak.setWindowTitle("Playit")
         self.playitablak.resize(620, 420)
         playitfo = QVBoxLayout(self.playitablak)
+        playitfo.setSpacing(14)
         playitfo.addWidget(playitdoboz)
         szolgaltatosor = QHBoxLayout()
         szolgaltatosor.addWidget(QLabel(t("alagut_mindketto")))
@@ -675,13 +754,16 @@ class iranyitooldal(QWidget):
         pinggyablak.resize(760, 680)
         self.pinggyablak = pinggyablak
         pinggyfo = QVBoxLayout(pinggyablak)
+        pinggyfo.setSpacing(14)
         pinggyfo.addLayout(szolgaltatosor)
         pinggydoboz = QGroupBox(t("pinggy_doboz"))
         pinggyelrendezes = QVBoxLayout(pinggydoboz)
+        pinggyelrendezes.setSpacing(14)
         self.pinggymezok = []
         for index in range(3):
             adat = szerver.meta.get("pinggy", [])[index]
             sor = QHBoxLayout()
+            sor.setSpacing(12)
             engedelyezve = QCheckBox(str(index + 1))
             engedelyezve.setChecked(bool(adat.get("engedelyezve")))
             tipusdoboz = QComboBox()
@@ -715,6 +797,7 @@ class iranyitooldal(QWidget):
         self.pinggycimek.setObjectName("halvany")
         pinggyelrendezes.addWidget(self.pinggycimek)
         pinggybinarissor = QHBoxLayout()
+        pinggybinarissor.setSpacing(12)
         pinggybinarissor.addWidget(QLabel(t("pinggy_binaris")))
         self.pinggybinarisallapot = QLabel()
         self.pinggybinarisallapot.setObjectName("halvany")
@@ -733,6 +816,7 @@ class iranyitooldal(QWidget):
         pinggybinarissor.addWidget(torlesgomb)
         pinggyelrendezes.addLayout(pinggybinarissor)
         pinggygombsor = QHBoxLayout()
+        pinggygombsor.setSpacing(12)
         self.pinggygomb = QPushButton(t("pinggy_indit"))
         self.pinggygomb.clicked.connect(self.pinggyvaltas)
         pinggygombsor.addWidget(self.pinggygomb)
@@ -751,6 +835,7 @@ class iranyitooldal(QWidget):
         pinggyelrendezes.addWidget(self.pinggyallapot)
         pinggyfo.addWidget(pinggydoboz)
         szolgaltatogombok = QHBoxLayout()
+        szolgaltatogombok.setSpacing(12)
         self.playitgombablak = QPushButton("Playit")
         self.pinggygombablak = QPushButton("Pinggy")
         self.playitgombablak.clicked.connect(self.playitablakmegnyitasa)
@@ -966,6 +1051,7 @@ class vilagoldal(QWidget):
         self.szerver = szerver
         self.bedrock = szerver.tipus() == "bedrock"
         fo = QVBoxLayout(self)
+        fo.setSpacing(14)
         fo.setContentsMargins(0, 0, 0, 0)
         self.nevcimke = QLabel()
         self.nevcimke.setObjectName("alcim")
@@ -979,6 +1065,7 @@ class vilagoldal(QWidget):
         fo.addWidget(self.ujragomb, 0, Qt.AlignmentFlag.AlignLeft)
         fo.addSpacing(12)
         sor = QHBoxLayout()
+        sor.setSpacing(12)
         self.mappagomb = QPushButton(t("vilag_mappa_feltoltes"))
         self.zipgomb = QPushButton(t("vilag_zip_feltoltes"))
         self.mentesgomb = QPushButton(t("vilag_mentes"))
@@ -1142,6 +1229,7 @@ class backupoldal(QWidget):
         self.szerver = szerver
         backup = szerver.meta.get("backup", {})
         fo = QVBoxLayout(self)
+        fo.setSpacing(14)
         fo.setContentsMargins(0, 0, 0, 0)
         cim = QLabel(t("backup_title"))
         cim.setObjectName("alcim")
@@ -1152,10 +1240,12 @@ class backupoldal(QWidget):
         fo.addWidget(tipp)
         beallitasok = QGroupBox()
         urlap = QFormLayout(beallitasok)
+        urlap.setSpacing(14)
         self.engedelyezve = QCheckBox(t("backup_enabled"))
         self.engedelyezve.setChecked(backup.get("engedelyezve", True))
         urlap.addRow(self.engedelyezve)
         mappasor = QHBoxLayout()
+        mappasor.setSpacing(12)
         self.mappamezo = QLineEdit(str(backup.get("mappa") or (szerver.mappa / "backups")))
         self.mappagomb = QPushButton(t("backup_browse"))
         self.mappagomb.clicked.connect(self.mappavalasztas)
@@ -1179,6 +1269,7 @@ class backupoldal(QWidget):
         urlap.addRow(t("backup_prefix"), self.elotag)
         fo.addWidget(beallitasok)
         gombsor = QHBoxLayout()
+        gombsor.setSpacing(12)
         self.mentesgomb = QPushButton(t("backup_now"))
         self.mentesgomb.setObjectName("elsodleges")
         self.mentesgomb.clicked.connect(self.mentesmost)
@@ -1243,6 +1334,7 @@ class jatekosoldal(QWidget):
         self.szerver = szerver
         self.bedrock = szerver.tipus() == "bedrock"
         fo = QVBoxLayout(self)
+        fo.setSpacing(14)
         fo.setContentsMargins(0, 0, 0, 0)
         cim = QLabel(t("online_jatekosok"))
         cim.setObjectName("alcim")
@@ -1251,12 +1343,14 @@ class jatekosoldal(QWidget):
         fo.addWidget(self.jatekoslista, 1)
         feherdoboz = QGroupBox(t("whitelist_kezeles"))
         feherelrendezes = QVBoxLayout(feherdoboz)
+        feherelrendezes.setSpacing(14)
         self.fehercsekk = QCheckBox(t("whitelist_be"))
         self.fehercsekk.toggled.connect(self.fehervaltas)
         feherelrendezes.addWidget(self.fehercsekk)
         self.feherlista = QListWidget()
         feherelrendezes.addWidget(self.feherlista)
         feherdoboz_sor = QHBoxLayout()
+        feherdoboz_sor.setSpacing(12)
         self.nevmezo = QLineEdit()
         self.nevmezo.setPlaceholderText(t("jatekos_nev"))
         self.nevmezo.returnPressed.connect(self.hozzaad)
@@ -1440,6 +1534,7 @@ class modoldal(QWidget):
         self.mappa = szerver.mappa / almappa
         self.setAcceptDrops(True)
         fo = QVBoxLayout(self)
+        fo.setSpacing(14)
         fo.setContentsMargins(0, 0, 0, 0)
         cim = QLabel(t(cimkulcs))
         cim.setObjectName("alcim")
@@ -1449,6 +1544,7 @@ class modoldal(QWidget):
         tipp.setWordWrap(True)
         fo.addWidget(tipp)
         gombok = QHBoxLayout()
+        gombok.setSpacing(12)
         importgomb = QPushButton(t("import_gomb"))
         importgomb.setObjectName("elsodleges")
         mappagomb = QPushButton(t("mappa_megnyitas"))
@@ -1558,6 +1654,7 @@ class beallitasoldal(QWidget):
         self.tipus = szerver.tipus()
         self.szerkeszto = None
         fo = QVBoxLayout(self)
+        fo.setSpacing(14)
         fo.setContentsMargins(0, 0, 0, 0)
         self.jarfrissitescimke = None
         self.jarfrissitesgomb = None
@@ -1571,19 +1668,20 @@ class beallitasoldal(QWidget):
             fo.addWidget(self.jarfrissitesgomb, 0, Qt.AlignmentFlag.AlignLeft)
             QTimer.singleShot(0, self.jarfrissiteskeresese)
         if self.tipus == "pumpkin":
-            figyelmeztetes = QLabel(t("pumpkin_fejlesztes") + "\n" + t("pumpkin_gep"))
-            figyelmeztetes.setObjectName("figyelmeztetes")
-            figyelmeztetes.setWordWrap(True)
-            fo.addWidget(figyelmeztetes)
+            fo.addWidget(pumpkinsav(szerver))
             self.szerkeszto = pumpkinszerkeszto(szerver)
             fo.addWidget(self.szerkeszto, 1)
             mentesgomb = QPushButton(t("mentes"))
             mentesgomb.setObjectName("elsodleges")
             mentesgomb.clicked.connect(self.pumpkinmentes)
-            fo.addWidget(mentesgomb, 0, Qt.AlignmentFlag.AlignLeft)
+            mentessor = QHBoxLayout()
+            mentessor.setSpacing(12)
+            mentessor.addWidget(mentesgomb)
             mappagomb = QPushButton(t("pumpkin_mappa"))
             mappagomb.clicked.connect(lambda: mappamegnyitas(szerver.mappa))
-            fo.addWidget(mappagomb, 0, Qt.AlignmentFlag.AlignLeft)
+            mentessor.addWidget(mappagomb)
+            mentessor.addStretch()
+            fo.addLayout(mentessor)
         else:
             if self.tipus in javatipusok:
                 javacimke = QLabel(t("java_info", verzio=szerver.meta.get("java")))
@@ -1598,11 +1696,15 @@ class beallitasoldal(QWidget):
         talcagomb = QCheckBox(t("talca"))
         talcagomb.setChecked(beallitasbetoltes().get("talca", False))
         talcagomb.toggled.connect(self.talcamentese)
-        fo.addWidget(talcagomb, 0, Qt.AlignmentFlag.AlignLeft)
+        also = QHBoxLayout()
+        also.addWidget(talcagomb)
+        also.addStretch()
         torlesgomb = QPushButton(t("szerver_torlese"))
         torlesgomb.setObjectName("piros")
         torlesgomb.clicked.connect(self.torles)
-        fo.addWidget(torlesgomb, 0, Qt.AlignmentFlag.AlignLeft)
+        also.addWidget(torlesgomb)
+        fo.addSpacing(16)
+        fo.addLayout(also)
         self.frissit()
 
     def talcamentese(self, engedelyezve):
@@ -1674,6 +1776,7 @@ class beallitasoldal(QWidget):
         if self.szerkeszto is None:
             return
         if self.tipus == "pumpkin":
+            self.szerkeszto.betoltes()
             return
         adat = tulajdonsagolvasas(self.szerver.mappa / "server.properties", self.escape())
         self.szerkeszto.feltoltes(adat)
@@ -1695,6 +1798,8 @@ class beallitasoldal(QWidget):
             QMessageBox.warning(self, t("figyelem"), t("elobb_alljon_le"))
             return
         if self.szerkeszto.adat is None:
+            if not self.szerkeszto.fajl().exists():
+                QMessageBox.information(self, t("figyelem"), t("pumpkin_nincs_toml"))
             return
         try:
             pumpkin_toml_iras(self.szerkeszto.ertekek(), self.szerkeszto.fajl())
@@ -1729,13 +1834,17 @@ class szerveroldal(QWidget):
         gyoker.setSpacing(0)
         self.oldalsav = QFrame()
         self.oldalsav.setObjectName("oldalsav")
-        self.oldalsav.setFixedWidth(230)
+        self.oldalsav.setFixedWidth(240)
         sav = QVBoxLayout(self.oldalsav)
-        sav.setContentsMargins(12, 12, 12, 12)
-        visszagomb = QPushButton("←  " + t("vissza"))
+        sav.setContentsMargins(16, 20, 16, 20)
+        sav.setSpacing(8)
+        visszagomb = QPushButton("←")
+        visszagomb.setToolTip(t("vissza"))
+        visszagomb.setFixedWidth(46)
+        visszagomb.setStyleSheet("padding: 7px 0;")
         visszagomb.clicked.connect(self.vissza)
         sav.addWidget(visszagomb)
-        sav.addSpacing(10)
+        sav.addSpacing(20)
         self.csoport = QButtonGroup(self)
         self.csoport.setExclusive(True)
         self.verem = QStackedWidget()
@@ -1758,24 +1867,32 @@ class szerveroldal(QWidget):
             self.verem.addWidget(oldal)
             gomb = QPushButton(t(kulcs))
             gomb.setObjectName("navgomb")
-            gomb.setCheckable(True)
-            if not elerheto:
-                gomb.setEnabled(False)
-                gomb.setToolTip(t("nem_elerheto"))
-            self.csoport.addButton(gomb, index)
+            if not elerheto and pumpkin:
+                gomb.setProperty("tiltott", True)
+                gomb.clicked.connect(lambda _=False: QMessageBox.information(self, t("figyelem"), t("pumpkin_nem_elerheto")))
+            else:
+                gomb.setCheckable(True)
+                if not elerheto:
+                    gomb.setEnabled(False)
+                    gomb.setToolTip(t("nem_elerheto"))
+                self.csoport.addButton(gomb, index)
             self.navgombok.append(gomb)
             sav.addWidget(gomb)
         sav.addStretch()
         mappagomb = QPushButton(t("mappa_megnyitas"))
         mappagomb.clicked.connect(lambda: mappamegnyitas(szerver.mappa))
+        mappagomb.setStyleSheet("padding: 9px 4px;")
         sav.addWidget(mappagomb)
         self.navgombok[0].setChecked(True)
         self.csoport.idClicked.connect(self.oldalvaltas)
         jobb = QVBoxLayout()
-        jobb.setContentsMargins(16, 12, 16, 12)
+        jobb.setContentsMargins(32, 24, 32, 24)
+        jobb.setSpacing(20)
         felso = QHBoxLayout()
+        felso.setSpacing(14)
         self.hamburger = QPushButton("☰")
-        self.hamburger.setFixedWidth(40)
+        self.hamburger.setStyleSheet("padding: 9px 0;")
+        self.hamburger.setFixedWidth(46)
         self.hamburger.clicked.connect(self.savvaltas)
         cim = QLabel(szerver.meta["nev"])
         cim.setObjectName("oldalcim")

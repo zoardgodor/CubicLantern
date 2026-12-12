@@ -35,8 +35,9 @@ class foablak(QMainWindow):
         self.talcaikon.setVisible(False)
         self.fooldal = QWidget()
         fo = QVBoxLayout(self.fooldal)
-        fo.setContentsMargins(28, 24, 28, 24)
+        fo.setContentsMargins(40, 32, 40, 32)
         felso = QHBoxLayout()
+        felso.setSpacing(12)
         cim = QLabel(t("cim"))
         cim.setObjectName("focim")
         felso.addWidget(cim)
@@ -47,13 +48,16 @@ class foablak(QMainWindow):
         self.frissitesgomb = QPushButton(t("app_update_button"))
         self.frissitesgomb.clicked.connect(self.appfrissitesinditasa)
         self.frissitesgomb.setVisible(False)
+        self.javatorlesgomb = QPushButton(t("java_torles_gomb"))
+        self.javatorlesgomb.clicked.connect(self.javatakaritas)
         self.nyelvgomb = QPushButton("Language")
         self.nyelvgomb.clicked.connect(self.nyelvablak)
         felso.addWidget(self.frissitesgomb)
-        felso.addWidget(self.letrehozgomb)
+        felso.addWidget(self.javatorlesgomb)
         felso.addWidget(self.nyelvgomb)
+        felso.addWidget(self.letrehozgomb)
         fo.addLayout(felso)
-        fo.addSpacing(12)
+        fo.addSpacing(24)
         self.lista = QListWidget()
         self.lista.setObjectName("szerverlista")
         self.lista.itemClicked.connect(self.szervermegnyitas)
@@ -129,7 +133,7 @@ class foablak(QMainWindow):
         kocka = QFrame()
         kocka.setObjectName("szerversor")
         elrendezes = QHBoxLayout(kocka)
-        elrendezes.setContentsMargins(16, 10, 16, 10)
+        elrendezes.setContentsMargins(20, 14, 20, 14)
         bal = QVBoxLayout()
         nev = QLabel(szerver.meta.get("nev", "?"))
         nev.setObjectName("szervernev")
@@ -177,7 +181,7 @@ class foablak(QMainWindow):
             szerver = self.szerverek[nev]
             kocka = self.sorkeszites(szerver)
             elem = QListWidgetItem()
-            elem.setSizeHint(QSize(0, 74))
+            elem.setSizeHint(QSize(0, 90))
             elem.setData(Qt.ItemDataRole.UserRole, nev)
             self.lista.addItem(elem)
             self.lista.setItemWidget(elem, kocka)
@@ -212,6 +216,30 @@ class foablak(QMainWindow):
 
     def futoszerverek(self):
         return [szerver for szerver in self.szerverek.values() if szerver.fut()]
+
+    def javatakaritas(self):
+        if any(
+            (szerver.fut() and szerver.tipus() in javatipusok)
+            or getattr(szerver, "javafoglalt", False)
+            for szerver in self.szerverek.values()
+        ):
+            QMessageBox.warning(self, t("figyelem"), t("java_torles_aktiv"))
+            return
+        valasz = QMessageBox.question(
+            self,
+            t("figyelem"),
+            t("java_torles_kerdes"),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if valasz != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            javamappatorles()
+        except (OSError, RuntimeError) as hiba:
+            QMessageBox.critical(self, t("hiba"), str(hiba))
+            return
+        QMessageBox.information(self, t("kesz"), t("java_torles_kesz"))
 
     def mindenleallitasa(self):
         ablak = QDialog(self)

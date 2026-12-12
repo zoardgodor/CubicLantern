@@ -8,6 +8,7 @@ CubicLantern Server Manager is a PySide6 application for creating, configuring a
 
 - Vanilla, Paper, Purpur, Fabric, Forge, NeoForge, Bedrock and PumpkinMC server creation.
 - Automatic Java, server and Bedrock downloads.
+- Delete downloaded Java runtimes from the main window; server files remain untouched and Java is fetched again when needed.
 - Automatic Paper, Purpur and PumpkinMC update checks when opening a server, with an optional update download.
 - The app checks for a newer release at startup; release versions are maintained in `docs/version.txt` and in the platform source files.
 - Server properties editor, world manager, player management, mods and plugins.

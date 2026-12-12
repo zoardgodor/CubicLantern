@@ -261,6 +261,7 @@ class szerverfolyamat(QObject):
     def leallitas(self):
         if not self.fut():
             return
+        self.ujrakeres = False
         self.leallitasjel += 1
         jel = self.leallitasjel
         self.folyamat.write(b"stop\n")
@@ -273,8 +274,8 @@ class szerverfolyamat(QObject):
 
     def ujrainditas(self):
         if self.fut():
-            self.ujrakeres = True
             self.leallitas()
+            self.ujrakeres = True
         else:
             self.inditas()
 
