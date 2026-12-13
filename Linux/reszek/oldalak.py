@@ -254,14 +254,24 @@ class keszitomunka(QThread):
     def __init__(self, adatok, szulo=None):
         super().__init__(szulo)
         self.adatok = adatok
+        self.cel_letrehozva = False
 
     def run(self):
         try:
             self.keszites()
+            self.atvitel_felszabaditasa()
             self.vege.emit(True, "")
         except Exception as hiba:
-            shutil.rmtree(self.adatok["mappa"], ignore_errors=True)
+            if self.cel_letrehozva:
+                shutil.rmtree(self.adatok["mappa"], ignore_errors=True)
+            self.atvitel_felszabaditasa()
             self.vege.emit(False, str(hiba) or repr(hiba))
+
+    def atvitel_felszabaditasa(self):
+        szerver = self.adatok.get("atvitel_szerver")
+        if szerver:
+            szerver.atvitel_foglalt = False
+            szerver.allapotvaltozas.emit()
 
     def telepitofuttatas(self, java, jar, mappa):
         folyamat = subprocess.Popen(
@@ -290,6 +300,7 @@ class keszitomunka(QThread):
         verzio = adat["verzio"]
         mappa = adat["mappa"]
         mappa.mkdir(parents=True)
+        self.cel_letrehozva = True
         meta = {
             "nev": adat["nev"],
             "tipus": tipus,
@@ -330,20 +341,21 @@ class keszitomunka(QThread):
             meta["jar_build"], meta["jar_md5"] = purpurjar(verzio, cel, self.haladas.emit)
             meta["fajl"] = "server.jar"
         elif tipus == "fabric":
-            fabricjar(verzio, cel, self.haladas.emit)
+            meta["jar_loader_version"], meta["jar_installer_version"] = fabricjar(verzio, cel, self.haladas.emit)
             meta["fajl"] = "server.jar"
         elif tipus in ("forge", "neoforge"):
             if tipus == "forge":
                 forgever = forgeverzio(verzio)
                 if not forgever:
                     raise RuntimeError("Forge " + verzio)
-                nev = "%s-%s" % (verzio, forgever)
-                url = "https://maven.minecraftforge.net/net/minecraftforge/forge/%s/forge-%s-installer.jar" % (nev, nev)
+                meta["jar_loader_version"] = "%s-%s" % (verzio, forgever)
+                url = forgeinstalleradat(tipus, verzio, forgever)
             else:
                 neover = neoforgeverzio(verzio)
                 if not neover:
                     raise RuntimeError("NeoForge " + verzio)
-                url = "https://maven.neoforged.net/releases/net/neoforged/neoforge/%s/neoforge-%s-installer.jar" % (neover, neover)
+                meta["jar_loader_version"] = neover
+                url = forgeinstalleradat(tipus, verzio, neover)
             fajlletoltes(url, mappa / "installer.jar", self.haladas.emit)
             self.uzenet.emit(t("telepites"))
             self.haladas.emit(-1)
@@ -387,6 +399,8 @@ class keszitomunka(QThread):
         elif tipus == "bedrock":
             tulajdonsagiras(mappa / "server.properties", adat["ertekek"], False)
         metamentes(mappa, meta)
+        if adat.get("atvitel_forras"):
+            szerveratvitel(adat["atvitel_forras"], mappa, meta, adat["atvitel_alapnev"])
 
 
 class letrehozoablak(QDialog):
@@ -902,7 +916,7 @@ class iranyitooldal(QWidget):
 
     def frissit(self):
         fut = self.szerver.fut()
-        foglalt = self.szerver.javafoglalt
+        foglalt = self.szerver.javafoglalt or self.szerver.atvitel_foglalt
         self.startgomb.setEnabled(not fut and not foglalt)
         self.stopgomb.setEnabled(fut)
         self.ujragomb.setEnabled(fut)
@@ -1660,7 +1674,7 @@ class beallitasoldal(QWidget):
         fo.setContentsMargins(0, 0, 0, 0)
         self.jarfrissitescimke = None
         self.jarfrissitesgomb = None
-        if self.tipus in ("paper", "purpur", "pumpkin"):
+        if self.tipus in ("paper", "purpur", "pumpkin", "fabric", "forge", "neoforge"):
             self.jarfrissitescimke = QLabel()
             self.jarfrissitescimke.setWordWrap(True)
             self.jarfrissitescimke.setObjectName("halvany")
@@ -1669,6 +1683,20 @@ class beallitasoldal(QWidget):
             fo.addWidget(self.jarfrissitescimke)
             fo.addWidget(self.jarfrissitesgomb, 0, Qt.AlignmentFlag.AlignLeft)
             QTimer.singleShot(0, self.jarfrissiteskeresese)
+        self.mcfrissites = None
+        self.mcfrissitescimke = None
+        self.mcfrissitesgomb = None
+        self.mcfrissitesmunkas = None
+        if self.tipus in javatipusok or self.tipus == "bedrock":
+            self.mcfrissitescimke = QLabel(t("mc_update_checking"))
+            self.mcfrissitescimke.setWordWrap(True)
+            self.mcfrissitescimke.setObjectName("halvany")
+            self.mcfrissitesgomb = QPushButton()
+            self.mcfrissitesgomb.setVisible(False)
+            self.mcfrissitesgomb.clicked.connect(self.mcverzioatvitel)
+            fo.addWidget(self.mcfrissitescimke)
+            fo.addWidget(self.mcfrissitesgomb, 0, Qt.AlignmentFlag.AlignLeft)
+            QTimer.singleShot(0, self.mcverzioellenorzese)
         if self.tipus == "pumpkin":
             fo.addWidget(pumpkinsav(szerver))
             self.szerkeszto = pumpkinszerkeszto(szerver)
@@ -1695,11 +1723,7 @@ class beallitasoldal(QWidget):
             mentesgomb.setObjectName("elsodleges")
             mentesgomb.clicked.connect(self.mentes)
             fo.addWidget(mentesgomb, 0, Qt.AlignmentFlag.AlignLeft)
-        talcagomb = QCheckBox(t("talca"))
-        talcagomb.setChecked(beallitasbetoltes().get("talca", False))
-        talcagomb.toggled.connect(self.talcamentese)
         also = QHBoxLayout()
-        also.addWidget(talcagomb)
         also.addStretch()
         torlesgomb = QPushButton(t("szerver_torlese"))
         torlesgomb.setObjectName("piros")
@@ -1708,14 +1732,6 @@ class beallitasoldal(QWidget):
         fo.addSpacing(16)
         fo.addLayout(also)
         self.frissit()
-
-    def talcamentese(self, engedelyezve):
-        beallitasok = beallitasbetoltes()
-        beallitasok["talca"] = engedelyezve
-        beallitasmentes(beallitasok)
-        ablak = self.window()
-        if hasattr(ablak, "talcabeallitasa"):
-            ablak.talcabeallitasa(engedelyezve)
 
     def jarfrissiteskeresese(self):
         if self.jarfrissitesgomb is None:
@@ -1748,6 +1764,93 @@ class beallitasoldal(QWidget):
         self.jarfrissitesgomb.setEnabled(True)
         self.jarfrissitescimke.setText(t("jar_update_offline"))
         self.jarfrissitescimke.setToolTip(str(hiba))
+
+    def mcverzioellenorzese(self):
+        hatterfeladat(
+            lambda: mcverziofrissites(self.tipus, self.szerver.meta.get("verzio", "")),
+            self.mcverziokellenorzese,
+            self.mcverzioellenorzeshhiba,
+        )
+
+    def mcverziokellenorzese(self, verzio):
+        if not verzio:
+            self.mcfrissites = None
+            self.mcfrissitesgomb.setVisible(False)
+            self.mcfrissitescimke.setText(t("mc_update_none"))
+            return
+        self.mcfrissites = verzio
+        self.mcfrissitescimke.setText(t("mc_update_available", verzio=verzio))
+        self.mcfrissitesgomb.setText(t("mc_transfer_button", verzio=verzio))
+        self.mcfrissitesgomb.setVisible(True)
+        self.mcfrissitesgomb.setEnabled(True)
+
+    def mcverzioellenorzeshhiba(self, hiba):
+        self.mcfrissites = None
+        self.mcfrissitesgomb.setVisible(False)
+        self.mcfrissitescimke.setText(t("mc_update_error", hiba=hiba))
+
+    def mcverzioatvitel(self):
+        if self.szerver.fut():
+            QMessageBox.warning(self, t("figyelem"), t("mc_transfer_running"))
+            return
+        if not self.mcfrissites:
+            return
+        valasz = QMessageBox(self)
+        valasz.setWindowTitle(t("mc_transfer_title"))
+        valasz.setText(t("mc_transfer_warning", verzio=self.mcfrissites))
+        atvitelgomb = valasz.addButton(t("mc_transfer_now"), QMessageBox.ButtonRole.AcceptRole)
+        megsegomb = valasz.addButton(t("mc_transfer_cancel"), QMessageBox.ButtonRole.RejectRole)
+        valasz.setDefaultButton(megsegomb)
+        valasz.exec()
+        if valasz.clickedButton() != atvitelgomb:
+            return
+        alapnev = self.szerver.meta.get("atvitel_alapnev") or self.szerver.meta.get("nev") or self.szerver.mappa.name
+        nev = "%s (%s)" % (alapnev, self.mcfrissites)
+        mappanev = re.sub(r'[\\/:*?"<>|]', "_", nev).strip(" .")
+        if not mappanev:
+            QMessageBox.warning(self, t("hiba"), t("nev_hianyzik"))
+            return
+        cel = szerverekmappa / mappanev
+        if cel.exists():
+            QMessageBox.warning(self, t("figyelem"), t("mc_transfer_exists", nev=nev))
+            return
+        adat = {
+            "nev": nev,
+            "mappa": cel,
+            "tipus": self.tipus,
+            "verzio": self.mcfrissites,
+            "ram": 0 if self.tipus == "bedrock" else int(self.szerver.meta.get("ram") or 2048),
+            "ertekek": tulajdonsagolvasas(self.szerver.mappa / "server.properties", self.tipus != "bedrock"),
+            "atvitel_forras": self.szerver.mappa,
+            "atvitel_alapnev": alapnev,
+            "atvitel_szerver": self.szerver,
+        }
+        self.mcfrissitesgomb.setEnabled(False)
+        self.mcfrissitescimke.setText(t("mc_transfer_creating", nev=nev))
+        self.szerver.atvitel_foglalt = True
+        self.szerver.allapotvaltozas.emit()
+        self.mcfrissitesmunkas = keszitomunka(adat, self.window())
+        self.mcfrissitesmunkas.vege.connect(self.mcverzioatvitelkesz)
+        self.mcfrissitesmunkas.start()
+
+    def mcverzioatvitelkesz(self, sikeres, uzenet):
+        self.mcfrissitesmunkas.wait()
+        self.mcfrissitesmunkas = None
+        self.mcfrissitesgomb.setEnabled(True)
+        if not sikeres:
+            self.mcfrissitescimke.setText(t("mc_transfer_error", hiba=uzenet))
+            QMessageBox.warning(self, t("hiba"), t("mc_transfer_error", hiba=uzenet))
+            return
+        nev = "%s (%s)" % (
+            self.szerver.meta.get("atvitel_alapnev") or self.szerver.meta.get("nev") or self.szerver.mappa.name,
+            self.mcfrissites,
+        )
+        self.mcfrissitescimke.setText(t("mc_transfer_done", nev=nev))
+        self.mcfrissitesgomb.setVisible(False)
+        ablak = self.window()
+        if hasattr(ablak, "listafrissites"):
+            ablak.listafrissites()
+        QMessageBox.information(self, t("kesz"), t("mc_transfer_done", nev=nev))
 
     def jarfrissitesletoltes(self, frissites):
         if self.szerver.fut():
@@ -1810,6 +1913,9 @@ class beallitasoldal(QWidget):
             QMessageBox.critical(self, t("hiba"), str(hiba))
 
     def torles(self):
+        if getattr(self.szerver, "atvitel_foglalt", False):
+            QMessageBox.warning(self, t("figyelem"), t("mc_transfer_busy"))
+            return
         if self.szerver.fut():
             QMessageBox.warning(self, t("figyelem"), t("elobb_alljon_le"))
             return

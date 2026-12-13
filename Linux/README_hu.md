@@ -20,7 +20,13 @@ A `./linux_build.sh` terminálból, akár a VS Code integrált termináljából 
 
 A normál build a `../dist/CubicLantern_linux/CubicLantern`, a debug build a `../dist/CubicLantern_linux/CubicLantern-Debug` mappába kerül. Ezek külön mappák, ezért nem írják felül a `../dist/CubicLantern` Windowsos kimenetét.
 
-A Linuxos alkalmazás induláskor keresi az új CubicLantern-kiadásokat, a szerver megnyitásakor pedig Paper-, Purpur- és PumpkinMC-frissítéseket keres.
+A Linuxos alkalmazás induláskor keresi az új CubicLantern-kiadásokat, a szerver megnyitásakor pedig Paper-, Purpur-, Fabric-, Forge-, NeoForge- és PumpkinMC-frissítéseket keres.
+
+## Szerverfrissítések és verzióátvitel
+
+A Paper- és Purpur-frissítés az adott szervernél kiválasztott Minecraft-verzió legújabb szerver buildjét telepíti. A Fabric-frissítés ugyanahhoz a Minecraft-verzióhoz a legújabb stabil Fabric loadert és installert telepíti. A Forge- és NeoForge-frissítés az adott Minecraft-verzióhoz tartozó szervertelepítőt futtatja. Ezek a frissítések nem változtatják meg a Minecraft-verziót.
+
+Újabb Minecraft-verzió esetén nyisd meg a szerver beállításait, majd válaszd az átviteli lehetőséget. A CubicLantern az eredeti nevét és az új verziószámot tartalmazó névvel külön szervert hoz létre, szükség esetén letölti az új verzióhoz kellő Javát, és átmásolja a világot, a `server.properties` fájlt, a játékos-/jogosultságlistákat, a szerver ikonját és a CubicLantern-beállításokat. A régi szerver változatlanul megmarad. A modokat és pluginokat szándékosan nem másolja át, mert lehet, hogy nem kompatibilisek az új verzióval; az új szerverre neked kell kompatibilis példányokat telepítened. Az átvitel a Java- és Bedrock-szervertípusoknál jelenik meg, ha az adott típushoz van újabb verzió.
 
 A builder Linux Minten készült és azon lett tesztelve. Ha a mellékelt Linux-kiadás más disztribúción nem működik, készíts helyi binárist ezzel a scripttel. Ha hiányzik a Python, a pip vagy a virtuális környezet támogatása, a script megkeresi a támogatott disztribúciós csomagkezelőt, elmagyarázza, miért kell rendszergazdai jogosultság, majd csak a hiányzó rendszercsomagok telepítéséhez kér `sudo` jelszót. Más disztribúción a hiányzó csomagokat a saját csomagkezelővel telepítsd, majd futtasd újra a scriptet.
 
