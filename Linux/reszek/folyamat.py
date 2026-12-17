@@ -55,6 +55,7 @@ class szerverfolyamat(QObject):
         self.leallitasjel = 0
         self.ujrakeres = False
         self.javafoglalt = False
+        self.atvitel_foglalt = False
         self.playitfolyamat = None
         self.playitut = ""
         self.playitpuffer = ""
@@ -112,9 +113,14 @@ class szerverfolyamat(QObject):
             minta = "libraries/net/minecraftforge/forge/*/" + nev
         else:
             minta = "libraries/net/neoforged/neoforge/*/" + nev
-        talalatok = sorted(self.mappa.glob(minta))
+        verziomappa = self.meta.get("jar_loader_version")
+        if verziomappa and re.fullmatch(r"[A-Za-z0-9._-]+", str(verziomappa)):
+            cel = self.mappa / minta.replace("*", str(verziomappa), 1)
+            if cel.is_file():
+                return cel.relative_to(self.mappa).as_posix()
+        talalatok = list(self.mappa.glob(minta))
         if talalatok:
-            return talalatok[-1].relative_to(self.mappa).as_posix()
+            return max(talalatok, key=lambda ut: verzioszamok(ut.parent.name)).relative_to(self.mappa).as_posix()
         return None
 
     def forgejar(self):
@@ -146,6 +152,9 @@ class szerverfolyamat(QObject):
         return str(java), memoria + ["-jar", self.meta["fajl"], "nogui"]
 
     def inditas(self):
+        if self.atvitel_foglalt:
+            self.kiir(t("mc_transfer_busy"))
+            return
         if self.fut() or self.javafoglalt:
             return
         self.meta = metabetoltes(self.mappa)

@@ -9,7 +9,8 @@ CubicLantern Server Manager is a PySide6 application for creating, configuring a
 - Vanilla, Paper, Purpur, Fabric, Forge, NeoForge, Bedrock and PumpkinMC server creation.
 - Automatic Java, server and Bedrock downloads.
 - Delete downloaded Java runtimes from the main window; server files remain untouched and Java is fetched again when needed.
-- Automatic Paper, Purpur and PumpkinMC update checks when opening a server, with an optional update download.
+- Automatic Paper, Purpur, Fabric, Forge, NeoForge and PumpkinMC update checks when opening a server, with an optional update download.
+- When a newer Minecraft version is available, create a separate server for it and copy the world and server settings. The original server is kept; mods and plugins must be installed again.
 - The app checks for a newer release at startup; release versions are maintained in `docs/version.txt` and in the platform source files.
 - Server properties editor, world manager, player management, mods and plugins.
 - PumpkinMC is marked as recommended for low-end computers.
@@ -21,6 +22,12 @@ CubicLantern Server Manager is a PySide6 application for creating, configuring a
 - Pinggy is supervised for the 60-minute free-plan limit. It restarts automatically if the launcher or all tunnel processes stop, sends optional `/say` warnings at 10 and 5 minutes, and has a manual restart button that resets the timer.
 - Simple Voice Chat guidance explains where to put the public UDP address and port. Playit is convenient for SVC because its address stays stable.
 - English (default) and Hungarian interface.
+
+## Server updates and version transfers
+
+Paper and Purpur updates install the newest server build for the Minecraft version already selected for that server. Fabric updates install the newest stable Fabric loader and installer for that same Minecraft version. Forge and NeoForge updates run the matching server installer for the same Minecraft version. These updates do not change the Minecraft version.
+
+For a newer Minecraft version, open the server settings and choose the transfer option. CubicLantern creates a separate server named after the original with the new version in its name, downloads the Java runtime required by that version when needed, and copies the world, `server.properties`, player/permission lists, server icon, and CubicLantern settings. The old server is left untouched. Mods and plugins are deliberately not copied because they may not support the new version; install compatible versions in the new server yourself. The transfer is available for Java and Bedrock server types when that type offers a newer version.
 
 ## Run from source on Windows
 

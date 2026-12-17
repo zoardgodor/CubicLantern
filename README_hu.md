@@ -9,7 +9,8 @@ A CubicLantern Server Manager egy PySide6-alapú alkalmazás Minecraft Java-, Be
 - Vanilla, Paper, Purpur, Fabric, Forge, NeoForge, Bedrock és PumpkinMC szerver létrehozása.
 - Java-, szerver- és Bedrock-fájlok automatikus letöltése.
 - A letöltött Java-futtatók törlése a főablakból; a szerverfájlok megmaradnak, a Java szükség esetén újra letöltődik.
-- Automatikus Paper-, Purpur- és PumpkinMC-frissítéskeresés a szerver megnyitásakor, opcionális letöltéssel.
+- Automatikus Paper-, Purpur-, Fabric-, Forge-, NeoForge- és PumpkinMC-frissítéskeresés a szerver megnyitásakor, opcionális letöltéssel.
+- Újabb Minecraft-verzió esetén külön szerver hozható létre a világ és a szerverbeállítások átvitelével. A régi szerver megmarad; a modokat és pluginokat újra kell telepíteni.
 - Az alkalmazás induláskor ellenőrzi az új kiadást; a verziók a `docs/version.txt` fájlban és a platformforrásokban vannak megadva.
 - `server.properties` szerkesztő, világkezelő, játékoskezelő, mod- és pluginkezelés.
 - A PumpkinMC a gyenge gépekre javasolt szervertípusként jelenik meg.
@@ -21,6 +22,12 @@ A CubicLantern Server Manager egy PySide6-alapú alkalmazás Minecraft Java-, Be
 - A Pinggy-folyamatot az alkalmazás felügyeli a 60 perces ingyenes limit miatt. Leálláskor automatikusan újraindul, opcionálisan `/say` üzenetet küld 10 és 5 perccel a lejárat előtt, és van kézi újraindító gomb is, amely visszaállítja az időzítőt.
 - A Simple Voice Chat beállításához útmutató mutatja, hová kell beírni a nyilvános UDP-címet és portot. SVC-hez kényelmes a Playit, mert a címe stabil.
 - Angol (alapértelmezett) és magyar felület.
+
+## Szerverfrissítések és verzióátvitel
+
+A Paper- és Purpur-frissítés az adott szervernél kiválasztott Minecraft-verzió legújabb szerver buildjét telepíti. A Fabric-frissítés ugyanahhoz a Minecraft-verzióhoz a legújabb stabil Fabric loadert és installert telepíti. A Forge- és NeoForge-frissítés az adott Minecraft-verzióhoz tartozó szervertelepítőt futtatja. Ezek a frissítések nem változtatják meg a Minecraft-verziót.
+
+Újabb Minecraft-verzió esetén nyisd meg a szerver beállításait, majd válaszd az átviteli lehetőséget. A CubicLantern az eredeti nevét és az új verziószámot tartalmazó névvel külön szervert hoz létre, szükség esetén letölti az új verzióhoz kellő Javát, és átmásolja a világot, a `server.properties` fájlt, a játékos-/jogosultságlistákat, a szerver ikonját és a CubicLantern-beállításokat. A régi szerver változatlanul megmarad. A modokat és pluginokat szándékosan nem másolja át, mert lehet, hogy nem kompatibilisek az új verzióval; az új szerverre neked kell kompatibilis példányokat telepítened. Az átvitel a Java- és Bedrock-szervertípusoknál jelenik meg, ha az adott típushoz van újabb verzió.
 
 ## Futtatás forrásból Windowson
 
