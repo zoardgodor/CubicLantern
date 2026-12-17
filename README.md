@@ -8,11 +8,11 @@ CubicLantern Server Manager is a PySide6 application for creating, configuring a
 
 - Vanilla, Paper, Purpur, Fabric, Forge, NeoForge, Bedrock and PumpkinMC server creation.
 - Automatic Java, server and Bedrock downloads.
-- Delete downloaded Java runtimes from the main window; server files remain untouched and Java is fetched again when needed.
+- Application settings include tray behavior, language, application update checks, and Java runtime cleanup; deleting runtimes leaves server files untouched and Java is fetched again when needed.
 - Automatic Paper, Purpur, Fabric, Forge, NeoForge and PumpkinMC update checks when opening a server, with an optional update download.
 - When a newer Minecraft version is available, create a separate server for it and copy the world and server settings. The original server is kept; mods and plugins must be installed again.
 - The app checks for a newer release at startup; release versions are maintained in `docs/version.txt` and in the platform source files.
-- Server properties editor, world manager, player management, mods and plugins.
+- Server properties editor, world manager, player management, backups, mods and plugins.
 - PumpkinMC is marked as recommended for low-end computers.
 - Playit and Pinggy tunnels can run separately or at the same time.
 - Playit keeps a stable address. Its free plan can have higher latency; a subscription is suited to long-running servers.
@@ -23,11 +23,15 @@ CubicLantern Server Manager is a PySide6 application for creating, configuring a
 - Simple Voice Chat guidance explains where to put the public UDP address and port. Playit is convenient for SVC because its address stays stable.
 - English (default) and Hungarian interface.
 
+## Application settings
+
+Open **Settings** from the server list to change application-wide options, separate from each server's own settings. The page controls whether closing the window minimizes the app to the system tray (when available), the interface language, application update checks, and cleanup of Java runtimes downloaded by CubicLantern. The app also checks for a release at startup. Changing the language stops running servers and restarts the app. Choosing to update opens the CubicLantern website; it does not replace the running application automatically.
+
 ## Server updates and version transfers
 
 Paper and Purpur updates install the newest server build for the Minecraft version already selected for that server. Fabric updates install the newest stable Fabric loader and installer for that same Minecraft version. Forge and NeoForge updates run the matching server installer for the same Minecraft version. These updates do not change the Minecraft version.
 
-For a newer Minecraft version, open the server settings and choose the transfer option. CubicLantern creates a separate server named after the original with the new version in its name, downloads the Java runtime required by that version when needed, and copies the world, `server.properties`, player/permission lists, server icon, and CubicLantern settings. The old server is left untouched. Mods and plugins are deliberately not copied because they may not support the new version; install compatible versions in the new server yourself. The transfer is available for Java and Bedrock server types when that type offers a newer version.
+For a newer Minecraft version, open the server settings and choose the transfer option. CubicLantern creates a separate server named after the original with the new version in its name, downloads the Java runtime required by that version when needed, and copies the world, `server.properties`, applicable player and permission lists (including Bedrock `allowlist.json` and `permissions.json`), server icon, and CubicLantern settings. The old server is left untouched. Mods and plugins are deliberately not copied because they may not support the new version; install compatible versions in the new server yourself. The transfer is available for Vanilla, Paper, Purpur, Fabric, Forge, NeoForge, and Bedrock when that type offers a newer version.
 
 ## Run from source on Windows
 
@@ -56,7 +60,7 @@ Releases contain a ready Windows installer made with Inno Setup Compiler and a p
 
 ## Tunnel selection
 
-Playit and Pinggy are configured separately, so they can be used at the same time. The Pinggy editor has three rows, allowing multiple TCP, UDP or HTTP tunnels. The default Java tunnel is TCP on port 25565; the default Bedrock tunnel is UDP on port 19133. HTTP defaults to local port 8000. The local port must match the server or web service you want to expose.
+Playit and Pinggy are configured separately, so they can be used at the same time. The Pinggy editor has three rows, allowing multiple TCP, UDP or HTTP tunnels. The default Java tunnel is TCP on port 25565; the default Bedrock tunnel is UDP on port 19132. HTTP defaults to local port 8000. The local port must match the server or web service you want to expose.
 
 For Simple Voice Chat, use a separate UDP tunnel and enter its public host and port in the `voice_host` and `port` fields of the Simple Voice Chat mod/plugin configuration, or the equivalent fields in your version. If the Pinggy address changes, update the configuration and restart the server. Playit is preferable for SVC when a stable address is important.
 
@@ -76,7 +80,7 @@ The earlier `MinecraftServerMaker` folder is migrated automatically.
 
 ## Release versions
 
-Keep `docs/version.txt` in this format and update the matching `APP_VERSION` value at the top of `main.py` or `Linux/main_linux.py` for each release:
+Keep `docs/version.txt` in this format and update the matching `APP_VERSION` value in `reszek/alap.py` or `Linux/reszek/alap.py` for each release:
 
 ```text
 windows=v1.1.0
@@ -117,5 +121,5 @@ See [make_executable_from_py.txt](make_executable_from_py.txt) for the equivalen
 
 ## Releases
 
-- [GitHub / README](https://github.com/zoardgodor/zmcservermanager)
-- [Releases / downloads](https://github.com/zoardgodor/zmcservermanager/releases)
+- [GitHub / README](https://github.com/zoardgodor/CubicLantern)
+- [Releases / downloads](https://github.com/zoardgodor/CubicLantern/releases)
