@@ -3,7 +3,7 @@
 ; Non-commercial use only
 
 #define MyAppName "CubicLantern"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "v2.0.0"
 #define MyAppPublisher "Zoárd Gódor"
 #define MyAppURL "https://zoardgodor.github.io/CubicLantern/"
 #define MyAppExeName "CubicLantern.exe"
@@ -11,7 +11,7 @@
 [Setup]
 ; NOTE: The value of AppId uniquely identifies this application. Do not use the same AppId value in installers for other applications.
 ; (To generate a new GUID, click Tools | Generate GUID inside the IDE.)
-AppId={{7D8B904E-489B-4649-ADAB-FEC08B83B435}
+AppId={{82DE304F-8682-4D94-9738-AD16E9057C75}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 ;AppVerName={#MyAppName} {#MyAppVersion}
@@ -30,26 +30,25 @@ ArchitecturesAllowed=x64compatible
 ; the 64-bit view of the registry.
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
-LicenseFile=C:\Users\zoard\Documents\GitHub\zmcservermanager\LICENSE.txt
+LicenseFile=C:\Users\zoard\Documents\GitHub\CubicLantern\LICENSE.txt
 ; Remove the following line to run in administrative install mode (install for all users).
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-OutputDir=C:\Users\zoard\Documents\GitHub\zmcservermanager
-OutputBaseFilename=CubicLantern_v1.2.0_WIN64_installer
-SetupIconFile=C:\Users\zoard\Documents\GitHub\zmcservermanager\icon-CL.ico
+OutputDir=C:\Users\zoard\Documents\GitHub\CubicLantern
+OutputBaseFilename=CubicLantern_v2.0.0_WIN64_installer
+SetupIconFile=C:\Users\zoard\Documents\GitHub\CubicLantern\icon-CL.ico
 SolidCompression=yes
 WizardStyle=modern dynamic
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
-Name: "hungarian"; MessagesFile: "compiler:Languages\Hungarian.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "C:\Users\zoard\Documents\GitHub\zmcservermanager\dist\CubicLantern\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "C:\Users\zoard\Documents\GitHub\zmcservermanager\dist\CubicLantern\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "C:\Users\zoard\Documents\GitHub\CubicLantern\dist\CubicLantern\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "C:\Users\zoard\Documents\GitHub\CubicLantern\dist\CubicLantern\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]

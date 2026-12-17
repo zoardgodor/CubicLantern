@@ -53,6 +53,10 @@ class szerverfolyamat(QObject):
         self.puffer = ""
         self.jatekosok = []
         self.leallitasjel = 0
+        self.leallitasidozito = QTimer(self)
+        self.leallitasidozito.setSingleShot(True)
+        self.leallitasidozito.timeout.connect(self.kenyszerleallitasidozito)
+        self.leallitasidozitojel = None
         self.ujrakeres = False
         self.javafoglalt = False
         self.atvitel_foglalt = False
@@ -192,6 +196,8 @@ class szerverfolyamat(QObject):
             self.allapotvaltozas.emit()
             return
         program, argumentumok = parancs
+        self.leallitasidozito.stop()
+        self.leallitasidozitojel = None
         if self.folyamat is not None:
             self.folyamat.deleteLater()
         self.leallitasjel += 1
@@ -275,11 +281,18 @@ class szerverfolyamat(QObject):
         jel = self.leallitasjel
         self.folyamat.write(b"stop\n")
         ido = 15000 if self.tipus() == "pumpkin" else 45000
-        QTimer.singleShot(ido, lambda: self.kenyszerleallitas(jel))
+        self.leallitasidozitojel = jel
+        self.leallitasidozito.start(ido)
 
     def kenyszerleallitas(self, jel):
         if jel == self.leallitasjel and self.fut():
             self.folyamat.kill()
+
+    def kenyszerleallitasidozito(self):
+        jel = self.leallitasidozitojel
+        self.leallitasidozitojel = None
+        if jel is not None:
+            self.kenyszerleallitas(jel)
 
     def ujrainditas(self):
         if self.fut():

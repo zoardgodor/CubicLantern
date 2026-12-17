@@ -1,4 +1,4 @@
-APP_VERSION = "v1.2.0"
+APP_VERSION = "v2.0.0"
 APP_VERSION_URL = "https://zoardgodor.github.io/CubicLantern/version.txt"
 APP_WEBSITE_URL = "https://zoardgodor.github.io/CubicLantern/"
 
