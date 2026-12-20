@@ -89,6 +89,9 @@ class foablak(QMainWindow):
         nyelvsor.addWidget(nyelvmentesgomb)
         nyelvsor.addStretch()
         beallitaselrendezes.addLayout(nyelvsor)
+        hibabejelentogomb = QPushButton(t("app_settings_report_bug"))
+        hibabejelentogomb.clicked.connect(self.hibabejelentes)
+        beallitaselrendezes.addWidget(hibabejelentogomb, 0, Qt.AlignmentFlag.AlignLeft)
         self.appfrissitescimke = QLabel()
         self.appfrissitescimke.setWordWrap(True)
         self.appfrissitescimke.setObjectName("halvany")
@@ -146,6 +149,9 @@ class foablak(QMainWindow):
 
     def beallitasokbezarasa(self):
         self.verem.setCurrentWidget(self.fooldal)
+
+    def hibabejelentes(self):
+        QMessageBox.information(self, t("app_settings_report_bug"), t("app_settings_report_bug_email"))
 
     def talcamentese(self, engedelyezve):
         beallitasok = beallitasbetoltes()
