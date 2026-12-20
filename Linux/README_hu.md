@@ -75,3 +75,11 @@ Az alkalmazás a `docs/version.txt` fájlból olvassa be a kiadási verziókat. 
 
 - [GitHub / README](https://github.com/zoardgodor/CubicLantern)
 - [Releases / letöltések](https://github.com/zoardgodor/CubicLantern/releases)
+
+## Kapcsolat
+
+- Kérdések, segítség: [support@cubiclantern.xyz](mailto:support@cubiclantern.xyz)
+- Visszajelzés: [feedback@cubiclantern.xyz](mailto:feedback@cubiclantern.xyz)
+- Hibák, problémák jelentése: [issues@cubiclantern.xyz](mailto:issues@cubiclantern.xyz)
+- Általános elérhetőség: [contact@cubiclantern.xyz](mailto:contact@cubiclantern.xyz)
+- Kapcsolati oldal: [cubiclantern.xyz/contact](https://cubiclantern.xyz/contact/)

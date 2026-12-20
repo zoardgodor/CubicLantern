@@ -77,6 +77,14 @@ linux=v1.2.1L
 
 Az alkalmazás ezt a fájlt a GitHub Pages webhelyről olvassa be. Hálózati vagy webhelyhiba nem akadályozza az alkalmazás elindítását.
 
+## Kapcsolat
+
+- Kérdések, segítség: [support@cubiclantern.xyz](mailto:support@cubiclantern.xyz)
+- Visszajelzés: [feedback@cubiclantern.xyz](mailto:feedback@cubiclantern.xyz)
+- Hibák, problémák jelentése: [issues@cubiclantern.xyz](mailto:issues@cubiclantern.xyz)
+- Általános elérhetőség: [contact@cubiclantern.xyz](mailto:contact@cubiclantern.xyz)
+- Kapcsolati oldal: [cubiclantern.xyz/contact](https://cubiclantern.xyz/contact/)
+
 
 # CubicLantern Server Manager Linuxra
 
