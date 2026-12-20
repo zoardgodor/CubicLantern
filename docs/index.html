@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="CubicLantern helps you host Minecraft servers on your own PC without port forwarding.">
+<meta property="og:title" content="CubicLantern | Minecraft server hosting from home">
+<meta property="og:description" content="Host a Minecraft server on your own PC without port forwarding. Java, Bedrock and PumpkinMC.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://cubiclantern.xyz/icon-CL-icon-pack/icon-CL-512x512.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"CubicLantern","applicationCategory":"GameApplication","operatingSystem":"Windows, Linux","description":"Create, configure and run Minecraft Java, Bedrock and PumpkinMC servers on your own PC, with Playit and Pinggy tunnels.","url":"https://cubiclantern.xyz/"}</script>
 <link rel="icon" type="image/png" sizes="32x32" href="icon-CL-icon-pack/icon-CL-32x32.png">
 <link rel="apple-touch-icon" href="icon-CL-icon-pack/icon-CL-128x128.png">
 <title>CubicLantern | Minecraft server hosting from home</title>
@@ -27,7 +32,7 @@
     <p class="lead" data-key="lead">Host a Minecraft server on your own computer without port forwarding. CubicLantern makes setup, server management and tunnel connections easier.</p>
     <div class="actions">
       <a class="button" id="windows-download" href="https://github.com/zoardgodor/CubicLantern/releases/latest" data-key="windowsDownload">Download Windows installer</a>
-      <a class="button" id="linux-download" href="https://github.com/zoardgodor/CubicLantern/releases/latest" data-key="linuxDownload">Download Linux Mint package</a>
+      <a class="button secondary" id="linux-download" href="https://github.com/zoardgodor/CubicLantern/releases/latest" data-key="linuxDownload">Download Linux Mint package</a>
       <a class="readme" href="https://github.com/zoardgodor/zmcservermanager" data-key="github">Read the README</a>
     </div>
     <p id="download-status" role="status" aria-live="polite"></p>
@@ -71,6 +76,38 @@
       <li><span class="edition">Bedrock</span><h3>Bedrock Edition</h3><p data-key="bedrockText">Run a Bedrock server with its default UDP setup.</p></li>
       <li><span class="edition">Lightweight</span><h3>PumpkinMC</h3><p data-key="pumpkinText">A lightweight server option for running Minecraft on older hardware.</p></li>
     </ul>
+  </section>
+
+  <section class="wrap block">
+    <h2><span class="en">Two tunnels, two trade-offs</span><span class="hu">Két tunnel, két kompromisszum</span></h2>
+    <div class="compare">
+      <div>
+        <h3>Playit</h3>
+        <ul>
+          <li><span class="en">Keeps a stable address</span><span class="hu">Stabil címet tart</span></li>
+          <li><span class="en">Free plan can have higher latency</span><span class="hu">Az ingyenes csomag késleltetése nagyobb lehet</span></li>
+          <li><span class="en">A subscription suits long-running servers</span><span class="hu">Hosszan futó szerverhez az előfizetés való</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Pinggy</h3>
+        <ul>
+          <li><span class="en">No account needed</span><span class="hu">Nem kell hozzá fiók</span></li>
+          <li><span class="en">Three free tunnels at once</span><span class="hu">Három ingyenes tunnel egyszerre</span></li>
+          <li><span class="en">A new address every 60 minutes, so it fits short sessions</span><span class="hu">60 percenként új cím, ezért rövid alkalmakra jó</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap block">
+    <h2><span class="en">Questions</span><span class="hu">Kérdések</span></h2>
+    <div class="faq">
+      <details><summary><span class="en">Do I need to open router ports?</span><span class="hu">Kell routerportot nyitnom?</span></summary><p><span class="en">No. Players connect through a Playit or Pinggy tunnel.</span><span class="hu">Nem. A játékosok Playit vagy Pinggy tunnelen keresztül csatlakoznak.</span></p></details>
+      <details><summary><span class="en">Do I have to install Java myself?</span><span class="hu">Nekem kell telepítenem a Javát?</span></summary><p><span class="en">No. CubicLantern downloads the Java runtime and the server files when they are needed.</span><span class="hu">Nem. A CubicLantern letölti a Java-futtatókörnyezetet és a szerverfájlokat, amikor szükség van rájuk.</span></p></details>
+      <details><summary><span class="en">What happens to my mods when I move to a newer Minecraft version?</span><span class="hu">Mi lesz a modjaimmal, ha új Minecraft-verzióra lépek?</span></summary><p><span class="en">The world and settings are copied to a new server and the old one stays untouched. Mods and plugins are not copied, so install compatible versions again.</span><span class="hu">A világ és a beállítások átkerülnek egy új szerverre, a régi érintetlen marad. A modok és pluginok nem másolódnak, ezeket újra kell telepítened.</span></p></details>
+      <details><summary><span class="en">Is it affiliated with Playit or Pinggy?</span><span class="hu">Kapcsolódik a Playithez vagy a Pinggyhez?</span></summary><p><span class="en">No. It is an independent project and both are third-party services.</span><span class="hu">Nem. Független projekt, mindkettő külső szolgáltatás.</span></p></details>
+    </div>
   </section>
 </main>
 
