@@ -8,6 +8,8 @@
 <meta property="og:description" content="Host a Minecraft server on your own PC without port forwarding. Java, Bedrock and PumpkinMC.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://cubiclantern.xyz/icon-CL-icon-pack/icon-CL-512x512.png">
+<meta property="og:url" content="https://cubiclantern.xyz/">
+<link rel="canonical" href="https://cubiclantern.xyz/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"CubicLantern","applicationCategory":"GameApplication","operatingSystem":"Windows, Linux","description":"Create, configure and run Minecraft Java, Bedrock and PumpkinMC servers on your own PC, with Playit and Pinggy tunnels.","url":"https://cubiclantern.xyz/"}</script>
 <link rel="icon" type="image/png" sizes="32x32" href="icon-CL-icon-pack/icon-CL-32x32.png">
 <link rel="apple-touch-icon" href="icon-CL-icon-pack/icon-CL-128x128.png">
@@ -26,6 +28,12 @@
     <button class="lang" id="language" type="button">Magyar</button>
   </div>
 </header>
+<nav class="wrap site-nav" aria-label="Site">
+  <a href="/guide/"><span class="en">Quick start</span><span class="hu">Első lépések</span></a>
+  <a href="/server-types/"><span class="en">Server types</span><span class="hu">Szervertípusok</span></a>
+  <a href="/tunnels/"><span class="en">Tunnel guide</span><span class="hu">Tunnel-útmutató</span></a>
+  <a href="/faq/"><span class="en">FAQ</span><span class="hu">GYIK</span></a>
+</nav>
 <section class="wrap hero">
   <div>
     <h1 data-key="title">Minecraft<br><span>at home</span></h1>
@@ -79,6 +87,30 @@
   </section>
 
   <section class="wrap block">
+    <div class="setup-finder" id="setup-finder">
+      <h2><span class="en">Explore your setup</span><span class="hu">Állítsd össze a szervered</span></h2>
+      <p class="muted"><span class="en">Choose a server type and a tunnel to see the matching details.</span><span class="hu">Válassz szervertípust és tunnelt a hozzájuk tartozó információk megtekintéséhez.</span></p>
+      <fieldset>
+        <legend><span class="en">Server type</span><span class="hu">Szervertípus</span></legend>
+        <div class="choice-list">
+          <button type="button" class="setup-choice" data-group="server" data-value="java" aria-pressed="true">Java</button>
+          <button type="button" class="setup-choice" data-group="server" data-value="bedrock" aria-pressed="false">Bedrock</button>
+          <button type="button" class="setup-choice" data-group="server" data-value="pumpkin" aria-pressed="false">PumpkinMC</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend><span class="en">Tunnel</span><span class="hu">Tunnel</span></legend>
+        <div class="choice-list">
+          <button type="button" class="setup-choice" data-group="tunnel" data-value="playit" aria-pressed="true">Playit</button>
+          <button type="button" class="setup-choice" data-group="tunnel" data-value="pinggy" aria-pressed="false">Pinggy</button>
+        </div>
+      </fieldset>
+      <p class="setup-result" id="setup-result" role="status" aria-live="polite"></p>
+      <p class="setup-more"><a href="/server-types/"><span class="en">Compare server types</span><span class="hu">Szervertípusok összehasonlítása</span></a> · <a href="/tunnels/"><span class="en">Compare tunnels</span><span class="hu">Tunnelek összehasonlítása</span></a></p>
+    </div>
+  </section>
+
+  <section class="wrap block">
     <h2><span class="en">Two tunnels, two trade-offs</span><span class="hu">Két tunnel, két kompromisszum</span></h2>
     <div class="compare">
       <div>
@@ -116,9 +148,14 @@
   <p><strong>CubicLantern</strong> <span data-key="footer">— Minecraft server management for your own PC.</span></p>
   <nav class="footer-links" aria-label="Footer">
     <a href="https://github.com/zoardgodor/CubicLantern" target="_blank" rel="noopener noreferrer" data-key="githubButton">GitHub</a>
+    <a href="/guide/"><span class="en">Quick start</span><span class="hu">Első lépések</span></a>
+    <a href="/server-types/"><span class="en">Server types</span><span class="hu">Szervertípusok</span></a>
+    <a href="/tunnels/"><span class="en">Tunnel guide</span><span class="hu">Tunnel-útmutató</span></a>
+    <a href="/faq/"><span class="en">FAQ</span><span class="hu">GYIK</span></a>
     <a class="contact-link" href="/contact/" data-key="contactButton">Contact</a>
   </nav>
 </footer>
 <script src="script.js"></script>
+<script src="site.js"></script>
 </body>
 </html>
