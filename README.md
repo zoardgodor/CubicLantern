@@ -89,6 +89,14 @@ linux=v1.2.1L
 
 The app reads this file from the published GitHub Pages site. A network or site outage does not prevent the app from starting.
 
+## Contact
+
+- Support, questions, and help: [support@cubiclantern.xyz](mailto:support@cubiclantern.xyz)
+- Feedback: [feedback@cubiclantern.xyz](mailto:feedback@cubiclantern.xyz)
+- Bug reports and problems: [issues@cubiclantern.xyz](mailto:issues@cubiclantern.xyz)
+- General inquiries: [contact@cubiclantern.xyz](mailto:contact@cubiclantern.xyz)
+- Contact page: [cubiclantern.xyz/contact](https://cubiclantern.xyz/contact/)
+
 # CubicLantern Server Manager for Linux
 
 This folder contains the Linux source, Linux dependencies, and Linux build tools for CubicLantern Server Manager.

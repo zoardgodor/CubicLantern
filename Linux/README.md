@@ -75,3 +75,11 @@ The app reads release versions from `docs/version.txt`. When preparing a release
 
 - [GitHub / README](https://github.com/zoardgodor/CubicLantern)
 - [Releases / downloads](https://github.com/zoardgodor/CubicLantern/releases)
+
+## Contact
+
+- Support, questions, and help: [support@cubiclantern.xyz](mailto:support@cubiclantern.xyz)
+- Feedback: [feedback@cubiclantern.xyz](mailto:feedback@cubiclantern.xyz)
+- Bug reports and problems: [issues@cubiclantern.xyz](mailto:issues@cubiclantern.xyz)
+- General inquiries: [contact@cubiclantern.xyz](mailto:contact@cubiclantern.xyz)
+- Contact page: [cubiclantern.xyz/contact](https://cubiclantern.xyz/contact/)
