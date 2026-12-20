@@ -16,7 +16,10 @@
 <div class="stage">
 <header class="wrap topbar">
   <div class="brand"><img src="icon-CL-icon-pack/icon-CL-48x48.png" alt="" width="36" height="36"><span>CubicLantern</span></div>
-  <button class="lang" id="language" type="button">Magyar</button>
+  <div class="topbar-actions">
+    <a class="header-link" href="https://github.com/zoardgodor/CubicLantern" target="_blank" rel="noopener noreferrer" data-key="githubButton">GitHub</a>
+    <button class="lang" id="language" type="button">Magyar</button>
+  </div>
 </header>
 <section class="wrap hero">
   <div>
@@ -24,12 +27,14 @@
     <p class="lead" data-key="lead">Host a Minecraft server on your own computer without port forwarding. CubicLantern makes setup, server management and tunnel connections easier.</p>
     <div class="actions">
       <a class="button" id="windows-download" href="https://github.com/zoardgodor/CubicLantern/releases/latest" data-key="windowsDownload">Download Windows installer</a>
+      <a class="button" id="linux-download" href="https://github.com/zoardgodor/CubicLantern/releases/latest" data-key="linuxDownload">Download Linux Mint package</a>
       <a class="readme" href="https://github.com/zoardgodor/zmcservermanager" data-key="github">Read the README</a>
     </div>
     <p id="download-status" role="status" aria-live="polite"></p>
+    <p id="linux-download-status" role="status" aria-live="polite"></p>
     <details class="platform-note">
       <summary data-key="linuxInfoSummary">Linux version information</summary>
-      <p data-key="linuxInfoText">The Linux version is a <code>.tar.gz</code> package built and tested on Linux Mint. On other distributions, you may need to build the application yourself. <a href="https://github.com/zoardgodor/CubicLantern/releases">View Linux downloads on GitHub Releases</a>.</p>
+      <p data-key="linuxInfoText">The Linux version is a <code>.tar.gz</code> package built and tested on Linux Mint. If it does not work on your distribution, download the <a id="linux-build-kit" href="https://github.com/zoardgodor/CubicLantern/releases/latest" target="_blank" rel="noopener noreferrer">Linux Build Kit</a> from the latest release. <a href="https://github.com/zoardgodor/CubicLantern/releases">View all downloads on GitHub Releases</a>.</p>
     </details>
   </div>
   <ol class="route">
@@ -72,6 +77,10 @@
 <footer class="wrap footer">
   <p><strong data-key="legalTitle">Independent project</strong> <span data-key="legalText">CubicLantern can launch Playit and Pinggy, but it is not affiliated with, endorsed by, or an official partner of either service. They are third-party services; this page is not advertising or sponsorship.</span></p>
   <p><strong>CubicLantern</strong> <span data-key="footer">— Minecraft server management for your own PC.</span></p>
+  <nav class="footer-links" aria-label="Footer">
+    <a href="https://github.com/zoardgodor/CubicLantern" target="_blank" rel="noopener noreferrer" data-key="githubButton">GitHub</a>
+    <a class="contact-link" href="/contact/" data-key="contactButton">Contact</a>
+  </nav>
 </footer>
 <script src="script.js"></script>
 </body>
