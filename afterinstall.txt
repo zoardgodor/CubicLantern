@@ -1,0 +1,5 @@
+Installation complete.
+
+------------
+
+GitHub and README: https://github.com/zoardgodor/CubicLantern

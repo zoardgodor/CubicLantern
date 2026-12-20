@@ -5,13 +5,13 @@
 #define MyAppName "CubicLantern"
 #define MyAppVersion "v2.0.0"
 #define MyAppPublisher "Zoárd Gódor"
-#define MyAppURL "https://zoardgodor.github.io/CubicLantern/"
+#define MyAppURL "https://cubiclantern.xyz/"
 #define MyAppExeName "CubicLantern.exe"
 
 [Setup]
 ; NOTE: The value of AppId uniquely identifies this application. Do not use the same AppId value in installers for other applications.
 ; (To generate a new GUID, click Tools | Generate GUID inside the IDE.)
-AppId={{82DE304F-8682-4D94-9738-AD16E9057C75}
+AppId={{CEB0B4D4-4308-4F1F-B7BC-1F9A3E5B170A}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 ;AppVerName={#MyAppName} {#MyAppVersion}
@@ -31,11 +31,12 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 LicenseFile=C:\Users\zoard\Documents\GitHub\CubicLantern\LICENSE.txt
+InfoAfterFile=C:\Users\zoard\Documents\GitHub\CubicLantern\afterinstall.txt
 ; Remove the following line to run in administrative install mode (install for all users).
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=C:\Users\zoard\Documents\GitHub\CubicLantern
-OutputBaseFilename=CubicLantern_v2.0.0_WIN64_installer
+OutputBaseFilename=mysetup
 SetupIconFile=C:\Users\zoard\Documents\GitHub\CubicLantern\icon-CL.ico
 SolidCompression=yes
 WizardStyle=modern dynamic
