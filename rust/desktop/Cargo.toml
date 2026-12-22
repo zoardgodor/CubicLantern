@@ -1,0 +1,16 @@
+[package]
+name = "cubiclantern-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cubiclantern-core.workspace = true
+chrono.workspace = true
+eframe.workspace = true
+open.workspace = true
+regex.workspace = true
+rfd.workspace = true
+serde_json.workspace = true
+sysinfo.workspace = true
+tray-icon = { version = "0.21.2", default-features = false }

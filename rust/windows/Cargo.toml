@@ -1,0 +1,12 @@
+[package]
+name = "cubiclantern-windows"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cubiclantern-desktop.workspace = true
+
+[[bin]]
+name = "CubicLantern"
+path = "src/main.rs"
