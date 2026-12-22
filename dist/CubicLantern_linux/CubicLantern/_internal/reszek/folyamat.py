@@ -53,8 +53,13 @@ class szerverfolyamat(QObject):
         self.puffer = ""
         self.jatekosok = []
         self.leallitasjel = 0
+        self.leallitasidozito = QTimer(self)
+        self.leallitasidozito.setSingleShot(True)
+        self.leallitasidozito.timeout.connect(self.kenyszerleallitasidozito)
+        self.leallitasidozitojel = None
         self.ujrakeres = False
         self.javafoglalt = False
+        self.atvitel_foglalt = False
         self.playitfolyamat = None
         self.playitut = ""
         self.playitpuffer = ""
@@ -112,9 +117,14 @@ class szerverfolyamat(QObject):
             minta = "libraries/net/minecraftforge/forge/*/" + nev
         else:
             minta = "libraries/net/neoforged/neoforge/*/" + nev
-        talalatok = sorted(self.mappa.glob(minta))
+        verziomappa = self.meta.get("jar_loader_version")
+        if verziomappa and re.fullmatch(r"[A-Za-z0-9._-]+", str(verziomappa)):
+            cel = self.mappa / minta.replace("*", str(verziomappa), 1)
+            if cel.is_file():
+                return cel.relative_to(self.mappa).as_posix()
+        talalatok = list(self.mappa.glob(minta))
         if talalatok:
-            return talalatok[-1].relative_to(self.mappa).as_posix()
+            return max(talalatok, key=lambda ut: verzioszamok(ut.parent.name)).relative_to(self.mappa).as_posix()
         return None
 
     def forgejar(self):
@@ -146,6 +156,9 @@ class szerverfolyamat(QObject):
         return str(java), memoria + ["-jar", self.meta["fajl"], "nogui"]
 
     def inditas(self):
+        if self.atvitel_foglalt:
+            self.kiir(t("mc_transfer_busy"))
+            return
         if self.fut() or self.javafoglalt:
             return
         self.meta = metabetoltes(self.mappa)
@@ -183,6 +196,8 @@ class szerverfolyamat(QObject):
             self.allapotvaltozas.emit()
             return
         program, argumentumok = parancs
+        self.leallitasidozito.stop()
+        self.leallitasidozitojel = None
         if self.folyamat is not None:
             self.folyamat.deleteLater()
         self.leallitasjel += 1
@@ -261,20 +276,28 @@ class szerverfolyamat(QObject):
     def leallitas(self):
         if not self.fut():
             return
+        self.ujrakeres = False
         self.leallitasjel += 1
         jel = self.leallitasjel
         self.folyamat.write(b"stop\n")
         ido = 15000 if self.tipus() == "pumpkin" else 45000
-        QTimer.singleShot(ido, lambda: self.kenyszerleallitas(jel))
+        self.leallitasidozitojel = jel
+        self.leallitasidozito.start(ido)
 
     def kenyszerleallitas(self, jel):
         if jel == self.leallitasjel and self.fut():
             self.folyamat.kill()
 
+    def kenyszerleallitasidozito(self):
+        jel = self.leallitasidozitojel
+        self.leallitasidozitojel = None
+        if jel is not None:
+            self.kenyszerleallitas(jel)
+
     def ujrainditas(self):
         if self.fut():
-            self.ujrakeres = True
             self.leallitas()
+            self.ujrakeres = True
         else:
             self.inditas()
 

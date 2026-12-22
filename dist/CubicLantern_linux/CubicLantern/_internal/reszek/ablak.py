@@ -35,8 +35,9 @@ class foablak(QMainWindow):
         self.talcaikon.setVisible(False)
         self.fooldal = QWidget()
         fo = QVBoxLayout(self.fooldal)
-        fo.setContentsMargins(28, 24, 28, 24)
+        fo.setContentsMargins(40, 32, 40, 32)
         felso = QHBoxLayout()
+        felso.setSpacing(12)
         cim = QLabel(t("cim"))
         cim.setObjectName("focim")
         felso.addWidget(cim)
@@ -44,16 +45,12 @@ class foablak(QMainWindow):
         self.letrehozgomb = QPushButton(t("szerver_letrehozasa"))
         self.letrehozgomb.setObjectName("elsodleges")
         self.letrehozgomb.clicked.connect(self.letrehozas)
-        self.frissitesgomb = QPushButton(t("app_update_button"))
-        self.frissitesgomb.clicked.connect(self.appfrissitesinditasa)
-        self.frissitesgomb.setVisible(False)
-        self.nyelvgomb = QPushButton("Language")
-        self.nyelvgomb.clicked.connect(self.nyelvablak)
-        felso.addWidget(self.frissitesgomb)
+        self.beallitasgomb = QPushButton(t("menu_beallitasok"))
+        self.beallitasgomb.clicked.connect(self.beallitasokmegnyitasa)
+        felso.addWidget(self.beallitasgomb)
         felso.addWidget(self.letrehozgomb)
-        felso.addWidget(self.nyelvgomb)
         fo.addLayout(felso)
-        fo.addSpacing(12)
+        fo.addSpacing(24)
         self.lista = QListWidget()
         self.lista.setObjectName("szerverlista")
         self.lista.itemClicked.connect(self.szervermegnyitas)
@@ -63,11 +60,61 @@ class foablak(QMainWindow):
         self.urescimke.setObjectName("halvany")
         fo.addWidget(self.urescimke, 1)
         self.verem.addWidget(self.fooldal)
+        self.alkalmazasbeallitasok = QWidget()
+        beallitaselrendezes = QVBoxLayout(self.alkalmazasbeallitasok)
+        beallitaselrendezes.setContentsMargins(40, 32, 40, 32)
+        beallitaselrendezes.setSpacing(16)
+        fejlec = QHBoxLayout()
+        visszagomb = QPushButton(t("vissza"))
+        visszagomb.clicked.connect(self.beallitasokbezarasa)
+        fejlec.addWidget(visszagomb)
+        beallitascim = QLabel(t("app_settings_title"))
+        beallitascim.setObjectName("focim")
+        fejlec.addWidget(beallitascim)
+        fejlec.addStretch()
+        beallitaselrendezes.addLayout(fejlec)
+        self.talcagomb = QCheckBox(t("app_settings_tray"))
+        self.talcagomb.setChecked(beallitasbetoltes().get("talca", False))
+        self.talcagomb.toggled.connect(self.talcamentese)
+        beallitaselrendezes.addWidget(self.talcagomb)
+        nyelvsor = QHBoxLayout()
+        nyelvsor.addWidget(QLabel(t("app_settings_language")))
+        self.nyelvdoboz = QComboBox()
+        self.nyelvdoboz.addItem("English", "en")
+        self.nyelvdoboz.addItem("Magyar", "hu")
+        self.nyelvdoboz.setCurrentIndex(self.nyelvdoboz.findData(allapot["nyelv"]))
+        nyelvsor.addWidget(self.nyelvdoboz)
+        nyelvmentesgomb = QPushButton(t("app_settings_apply_language"))
+        nyelvmentesgomb.clicked.connect(lambda: self.nyelvvaltoztatas(self.nyelvdoboz.currentData()))
+        nyelvsor.addWidget(nyelvmentesgomb)
+        nyelvsor.addStretch()
+        beallitaselrendezes.addLayout(nyelvsor)
+        hibabejelentogomb = QPushButton(t("app_settings_report_bug"))
+        hibabejelentogomb.clicked.connect(self.hibabejelentes)
+        beallitaselrendezes.addWidget(hibabejelentogomb, 0, Qt.AlignmentFlag.AlignLeft)
+        self.appfrissitescimke = QLabel()
+        self.appfrissitescimke.setWordWrap(True)
+        self.appfrissitescimke.setObjectName("halvany")
+        beallitaselrendezes.addWidget(self.appfrissitescimke)
+        self.appfrissitesellenorzegomb = QPushButton(t("app_update_check_button"))
+        self.appfrissitesellenorzegomb.clicked.connect(self.appfrissiteskeresese)
+        beallitaselrendezes.addWidget(self.appfrissitesellenorzegomb, 0, Qt.AlignmentFlag.AlignLeft)
+        self.frissitesgomb = QPushButton(t("app_update_button"))
+        self.frissitesgomb.clicked.connect(self.appfrissitesinditasa)
+        self.frissitesgomb.setVisible(False)
+        beallitaselrendezes.addWidget(self.frissitesgomb, 0, Qt.AlignmentFlag.AlignLeft)
+        self.javatorlesgomb = QPushButton(t("java_torles_gomb"))
+        self.javatorlesgomb.clicked.connect(self.javatakaritas)
+        beallitaselrendezes.addWidget(self.javatorlesgomb, 0, Qt.AlignmentFlag.AlignLeft)
+        beallitaselrendezes.addStretch()
+        self.verem.addWidget(self.alkalmazasbeallitasok)
         self.talcabeallitasa(beallitasbetoltes().get("talca", False))
         self.listafrissites()
         QTimer.singleShot(0, self.appfrissiteskeresese)
 
     def appfrissiteskeresese(self):
+        self.appfrissitesellenorzegomb.setEnabled(False)
+        self.appfrissitescimke.setText(t("app_update_checking"))
         hatterfeladat(
             legujabbappverzio,
             self.appfrissiteskereseskesz,
@@ -75,12 +122,17 @@ class foablak(QMainWindow):
         )
 
     def appfrissiteskereseshhiba(self, hiba):
+        self.appfrissitesellenorzegomb.setEnabled(True)
+        self.appfrissitescimke.setText(t("app_update_error", hiba=hiba))
         self.frissitesgomb.setToolTip(str(hiba))
 
     def appfrissiteskereseskesz(self, verzio):
+        self.appfrissitesellenorzegomb.setEnabled(True)
         if not verzio:
+            self.appfrissitescimke.setText(t("app_update_none"))
             return
         self.frissitesi_verzio = verzio
+        self.appfrissitescimke.setText(t("app_update_available", verzio=verzio))
         uzenet = QMessageBox(self)
         uzenet.setWindowTitle(t("app_update_title"))
         uzenet.setText(t("app_update_prompt", verzio=verzio))
@@ -91,6 +143,21 @@ class foablak(QMainWindow):
             self.appfrissitesinditasa()
         else:
             self.frissitesgomb.setVisible(True)
+
+    def beallitasokmegnyitasa(self):
+        self.verem.setCurrentWidget(self.alkalmazasbeallitasok)
+
+    def beallitasokbezarasa(self):
+        self.verem.setCurrentWidget(self.fooldal)
+
+    def hibabejelentes(self):
+        QMessageBox.information(self, t("app_settings_report_bug"), t("app_settings_report_bug_email"))
+
+    def talcamentese(self, engedelyezve):
+        beallitasok = beallitasbetoltes()
+        beallitasok["talca"] = engedelyezve
+        beallitasmentes(beallitasok)
+        self.talcabeallitasa(engedelyezve)
 
     def appfrissitesinditasa(self):
         if not QDesktopServices.openUrl(QUrl(APP_WEBSITE_URL)):
@@ -129,7 +196,7 @@ class foablak(QMainWindow):
         kocka = QFrame()
         kocka.setObjectName("szerversor")
         elrendezes = QHBoxLayout(kocka)
-        elrendezes.setContentsMargins(16, 10, 16, 10)
+        elrendezes.setContentsMargins(20, 14, 20, 14)
         bal = QVBoxLayout()
         nev = QLabel(szerver.meta.get("nev", "?"))
         nev.setObjectName("szervernev")
@@ -177,7 +244,7 @@ class foablak(QMainWindow):
             szerver = self.szerverek[nev]
             kocka = self.sorkeszites(szerver)
             elem = QListWidgetItem()
-            elem.setSizeHint(QSize(0, 74))
+            elem.setSizeHint(QSize(0, 90))
             elem.setData(Qt.ItemDataRole.UserRole, nev)
             self.lista.addItem(elem)
             self.lista.setItemWidget(elem, kocka)
@@ -213,6 +280,31 @@ class foablak(QMainWindow):
     def futoszerverek(self):
         return [szerver for szerver in self.szerverek.values() if szerver.fut()]
 
+    def javatakaritas(self):
+        if any(
+            (szerver.fut() and szerver.tipus() in javatipusok)
+            or getattr(szerver, "javafoglalt", False)
+            or getattr(szerver, "atvitel_foglalt", False)
+            for szerver in self.szerverek.values()
+        ):
+            QMessageBox.warning(self, t("figyelem"), t("java_torles_aktiv"))
+            return
+        valasz = QMessageBox.question(
+            self,
+            t("figyelem"),
+            t("java_torles_kerdes"),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if valasz != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            javamappatorles()
+        except (OSError, RuntimeError) as hiba:
+            QMessageBox.critical(self, t("hiba"), str(hiba))
+            return
+        QMessageBox.information(self, t("kesz"), t("java_torles_kesz"))
+
     def mindenleallitasa(self):
         ablak = QDialog(self)
         ablak.setWindowTitle(t("leallitas_folyamatban"))
@@ -237,26 +329,9 @@ class foablak(QMainWindow):
             szerver.folyamat.waitForFinished(3000)
         ablak.close()
 
-    def nyelvablak(self):
-        ablak = QDialog(self)
-        ablak.setWindowTitle("Language")
-        elrendezes = QVBoxLayout(ablak)
-        doboz = QComboBox()
-        doboz.addItem("English", "en")
-        doboz.addItem("Magyar", "hu")
-        doboz.setCurrentIndex(doboz.findData(allapot["nyelv"]))
-        elrendezes.addWidget(doboz)
-        gombok = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        gombok.accepted.connect(ablak.accept)
-        gombok.rejected.connect(ablak.reject)
-        elrendezes.addWidget(gombok)
-        if ablak.exec() != QDialog.DialogCode.Accepted:
-            return
-        uj = doboz.currentData()
-        if uj != allapot["nyelv"]:
-            self.nyelvvaltoztatas(uj)
-
     def nyelvvaltoztatas(self, uj):
+        if uj == allapot["nyelv"]:
+            return
         if self.futoszerverek():
             if QMessageBox.question(self, t("figyelem"), t("nyelv_leallitas")) != QMessageBox.StandardButton.Yes:
                 return

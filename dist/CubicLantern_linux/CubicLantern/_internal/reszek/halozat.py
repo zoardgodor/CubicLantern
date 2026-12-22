@@ -1,3 +1,6 @@
+import re
+
+
 def mappakeszites():
     regi_adatmappamigracio()
     for mappa in (adatmappa, szerverekmappa, javamappa, playitmappa, pinggymappa):
@@ -98,7 +101,10 @@ def metabetoltes(mappa):
 
 
 def metamentes(mappa, adat):
-    (Path(mappa) / "mcmaker.json").write_text(json.dumps(adat, indent=2), encoding="utf-8")
+    cel = Path(mappa) / "mcmaker.json"
+    ideiglenes = cel.with_name(cel.name + ".tmp")
+    ideiglenes.write_text(json.dumps(adat, indent=2), encoding="utf-8")
+    ideiglenes.replace(cel)
 
 
 def mappamegnyitas(ut):
@@ -126,15 +132,20 @@ def backupkeszites(mappa, tipus, adat):
         raise RuntimeError(t("vilag_nincs_mit_menteni"))
     elo_tag = re.sub(r"[^A-Za-z0-9_-]+", "_", str(adat.get("elo_tag") or "backup")).strip("_") or "backup"
     fajl = cel / (elo_tag + "_" + datetime.now().strftime("%Y%m%d_%H%M%S") + ".zip")
+    hibas = 0
     with zipfile.ZipFile(fajl, "w", zipfile.ZIP_DEFLATED) as archivum:
         for vilagmappa in vilagok:
             for gyoker, almappak, fajlok in os.walk(vilagmappa):
                 for nev in fajlok:
+                    if nev == "session.lock":
+                        continue
                     teljes = Path(gyoker) / nev
                     try:
                         archivum.write(teljes, teljes.relative_to(mappa))
                     except OSError:
-                        pass
+                        hibas += 1
+    if hibas:
+        return fajl
     megtart = max(1, int(adat.get("megtart") or 1))
     regi = sorted(cel.glob(elo_tag + "_*.zip"), key=lambda ut: ut.stat().st_mtime, reverse=True)
     for regi_fajl in regi[megtart:]:
@@ -151,14 +162,52 @@ csatlakozasminta = re.compile(r"\]: (?:\[Not Secure\] )?(\w{1,16}) joined the ga
 kilepesminta = re.compile(r"\]: (\w{1,16}) left the game\s*$|Player disconnected: ([^,\r\n]+),")
 claimminta = re.compile(r"https://playit\.gg/claim/[A-Za-z0-9_\-]+")
 playitcimminta = re.compile(r"\b([a-z0-9][a-z0-9\-\.]*\.(?:ply\.gg|joinmc\.link|playit\.plus)(?::\d+)?)", re.IGNORECASE)
+MEGBIZHATO_HOSTOK = (
+    "adoptium.net",
+    "github.com",
+    "githubusercontent.com",
+    "zoardgodor.github.io",
+    "mojang.com",
+    "minecraft.net",
+    "minecraft-services.net",
+    "minecraft.azureedge.net",
+    "papermc.io",
+    "purpurmc.org",
+    "fabricmc.net",
+    "minecraftforge.net",
+    "neoforged.net",
+    "playit.gg",
+)
+
+
+def megbizhato_url(url):
+    try:
+        adat = urllib.parse.urlsplit(str(url))
+        host = (adat.hostname or "").lower().rstrip(".")
+        port = adat.port
+    except (TypeError, ValueError):
+        return False
+    return (
+        adat.scheme.lower() == "https"
+        and not adat.username
+        and not adat.password
+        and port in (None, 443)
+        and any(host == megbizhato or host.endswith("." + megbizhato) for megbizhato in MEGBIZHATO_HOSTOK)
+    )
 
 
 def keres(url, idokorlat=30):
+    if not megbizhato_url(url):
+        raise ValueError("The URL is not from a trusted download source.")
     fejlecek = {"User-Agent": ugynok}
     if "/releases/assets/" in url:
         fejlecek["Accept"] = "application/octet-stream"
     kerelem = urllib.request.Request(url, headers=fejlecek)
-    return urllib.request.urlopen(kerelem, timeout=idokorlat)
+    valasz = urllib.request.urlopen(kerelem, timeout=idokorlat)
+    if not megbizhato_url(valasz.geturl()):
+        valasz.close()
+        raise ValueError("The download redirected to an untrusted source.")
+    return valasz
 
 
 def jsonlekeres(url):
@@ -235,7 +284,14 @@ def verziokulcs(verzio):
     return szamok, utotag
 
 
-def ujabbappverzio(tavoli, helyi=APP_VERSION):
+def ujabbappverzio(tavoli, helyi=None):
+    if helyi is None:
+        try:
+            helyi = APP_VERSION
+        except NameError as hiba:
+            raise RuntimeError(
+                "Load this module through the application entry point to compare app versions."
+            ) from hiba
     tavoli_kulcs = verziokulcs(tavoli)
     helyi_kulcs = verziokulcs(helyi)
     return tavoli_kulcs is not None and helyi_kulcs is not None and tavoli_kulcs > helyi_kulcs
@@ -263,29 +319,23 @@ def architektura():
 
 
 def eszkozvalasztas(eszkozok):
-    archszavak = ("arm64", "aarch64") if architektura() == "arm64" else ("x86_64", "x64", "amd64")
-    tiltott = (".sha256", ".sha1", ".md5", ".zip", ".tar.gz", ".txt", ".sig", ".pdb", ".json", ".deb", ".rpm", ".msi")
-    jeloltek = []
-    for eszkoz in eszkozok:
-        nev = eszkoz["name"].lower()
-        if nev.endswith(tiltott):
-            continue
-        if "linux" not in nev:
-            continue
-        jeloltek.append(eszkoz)
-    for eszkoz in jeloltek:
-        if any(szo in eszkoz["name"].lower() for szo in archszavak):
-            return eszkoz
-    if jeloltek:
-        return jeloltek[0]
-    return None
+    rendszer = platformnev().lower()
+    if rendszer not in ("windows", "linux"):
+        return None
+    arch = "ARM64" if architektura() == "arm64" else "X64"
+    kiterjesztes = ".exe" if rendszer == "windows" else ""
+    nev = "pumpkin-%s-%s%s" % (arch, rendszer.capitalize(), kiterjesztes)
+    return next(
+        (eszkoz for eszkoz in eszkozok if str(eszkoz.get("name", "")).casefold() == nev.casefold()),
+        None,
+    )
 
 
 def eszkozletoltesurl(eszkoz):
     azonosito = eszkoz.get("id")
-    if azonosito:
-        return "https://api.github.com/repos/Pumpkin-MC/Pumpkin/releases/assets/%s" % azonosito
-    return eszkoz["browser_download_url"]
+    if not re.fullmatch(r"\d+", str(azonosito or "")):
+        raise RuntimeError("PumpkinMC release asset has no trusted GitHub asset ID.")
+    return "https://api.github.com/repos/Pumpkin-MC/Pumpkin/releases/assets/%s" % azonosito
 
 
 mojangcache = {}
@@ -374,10 +424,7 @@ def bedrockadat():
 
 
 def pumpkinkiadas():
-    try:
-        return jsonlekeres("https://api.github.com/repos/Pumpkin-MC/Pumpkin/releases/latest")
-    except Exception:
-        return jsonlekeres("https://api.github.com/repos/Pumpkin-MC/Pumpkin/releases")[0]
+    return jsonlekeres("https://api.github.com/repos/Pumpkin-MC/Pumpkin/releases/latest")
 
 
 def verziolista(tipus):
@@ -445,6 +492,39 @@ def purpurjar(mc, cel, haladas):
     return epites, md5
 
 
+def fabricverziok():
+    betoltok = jsonlekeres("https://meta.fabricmc.net/v2/versions/loader")
+    telepitok = jsonlekeres("https://meta.fabricmc.net/v2/versions/installer")
+    betolto = next((elem["version"] for elem in betoltok if elem.get("stable")), None)
+    telepito = next((elem["version"] for elem in telepitok if elem.get("stable")), None)
+    if not betolto or not telepito:
+        raise RuntimeError("No stable Fabric loader and installer versions were found.")
+    return betolto, telepito
+
+
+def fabricjarurl(mc, betolto, telepito):
+    return "https://meta.fabricmc.net/v2/versions/loader/%s/%s/%s/server/jar" % (mc, betolto, telepito)
+
+
+def forgeinstalleradat(tipus, mc, verzio):
+    if tipus == "forge":
+        nev = "%s-%s" % (mc, verzio)
+        url = "https://maven.minecraftforge.net/net/minecraftforge/forge/%s/forge-%s-installer.jar" % (nev, nev)
+    else:
+        url = "https://maven.neoforged.net/releases/net/neoforged/neoforge/%s/neoforge-%s-installer.jar" % (verzio, verzio)
+    return url
+
+
+def telepitettloaderverzio(mappa, tipus):
+    if tipus == "forge":
+        gyoker = mappa / "libraries/net/minecraftforge/forge"
+    else:
+        gyoker = mappa / "libraries/net/neoforged/neoforge"
+    nev = "win_args.txt" if platformnev() == "windows" else "unix_args.txt"
+    talalatok = list(gyoker.glob("*/" + nev))
+    return max(talalatok, key=lambda ut: verzioszamok(ut.parent.name)).parent.name if talalatok else None
+
+
 def jarfrissitesadatok(mappa):
     mappa = Path(mappa)
     meta = metabetoltes(mappa)
@@ -475,6 +555,43 @@ def jarfrissitesadatok(mappa):
         if telepitett is not None and int(telepitett) >= epites:
             return None
         return {"tipus": tipus, "verzio": str(epites), "kulcs": "jar_build", "ertek": epites, "url": url, "cel": meta.get("fajl") or "server.jar", "hash_algoritmus": "md5", "hash": md5}
+    if tipus == "fabric":
+        betolto, telepito = fabricverziok()
+        if (
+            meta.get("jar_loader_version") == betolto
+            and meta.get("jar_installer_version") == telepito
+        ):
+            return None
+        return {
+            "tipus": tipus,
+            "verzio": "Fabric %s" % betolto,
+            "kulcs": "jar_loader_version",
+            "ertek": betolto,
+            "meta": {"jar_installer_version": telepito},
+            "url": fabricjarurl(meta["verzio"], betolto, telepito),
+            "cel": meta.get("fajl") or "server.jar",
+        }
+    if tipus in ("forge", "neoforge"):
+        if tipus == "forge":
+            forge_build = forgeverzio(meta["verzio"])
+            aktualis = "%s-%s" % (meta["verzio"], forge_build) if forge_build else None
+        else:
+            forge_build = None
+            aktualis = neoforgeverzio(meta["verzio"])
+        if not aktualis:
+            raise RuntimeError("No stable %s version was found for Minecraft %s." % (tipus, meta["verzio"]))
+        telepitett = meta.get("jar_loader_version") or telepitettloaderverzio(mappa, tipus)
+        if telepitett and verzioszamok(telepitett) >= verzioszamok(aktualis):
+            return None
+        return {
+            "tipus": tipus,
+            "verzio": aktualis,
+            "kulcs": "jar_loader_version",
+            "ertek": aktualis,
+            "url": forgeinstalleradat(tipus, meta["verzio"], forge_build or aktualis),
+            "telepito": True,
+            "cel": "server.jar",
+        }
     if tipus == "pumpkin":
         kiadas = pumpkinkiadas()
         verzio = str(kiadas.get("tag_name") or kiadas.get("name") or "")
@@ -482,14 +599,10 @@ def jarfrissitesadatok(mappa):
         if not verzio or not eszkoz:
             raise RuntimeError("PumpkinMC update asset was not found for Linux.")
         algoritmus, digest = eszkozkivonat(eszkoz)
-        if not meta.get("jar_version") and digest:
-            cel = mappa / (meta.get("fajl") or "pumpkin")
-            if cel.is_file() and fajlkivonat(cel, algoritmus) == digest:
-                meta["jar_version"] = verzio
-                meta["jar_" + algoritmus] = digest
-                metamentes(mappa, meta)
-                return None
-        if meta.get("jar_version") == verzio:
+        if algoritmus != "sha256" or not digest:
+            raise RuntimeError("PumpkinMC release SHA-256 checksum is missing.")
+        cel = mappa / (meta.get("fajl") or "pumpkin")
+        if meta.get("jar_version") == verzio and cel.is_file() and fajlkivonat(cel, algoritmus) == digest:
             return None
         return {"tipus": tipus, "verzio": verzio, "kulcs": "jar_version", "ertek": verzio, "url": eszkozletoltesurl(eszkoz), "cel": meta.get("fajl") or "pumpkin", "hash_algoritmus": algoritmus, "hash": digest}
     return None
@@ -499,26 +612,109 @@ def jarfrissitesletoltes(mappa, frissites):
     mappa = Path(mappa)
     cel = mappa / frissites["cel"]
     ideiglenes = cel.with_name(cel.name + ".update")
-    try:
-        fajlletoltes(frissites["url"], ideiglenes)
-        if frissites.get("hash"):
-            if fajlkivonat(ideiglenes, frissites["hash_algoritmus"]) != frissites["hash"]:
-                raise RuntimeError("Downloaded server file checksum mismatch.")
-        ideiglenes.replace(cel)
-        if frissites["tipus"] == "pumpkin":
-            cel.chmod(cel.stat().st_mode | 0o111)
-    finally:
+    if frissites.get("telepito"):
+        telepito = mappa / "installer.update.jar"
+        try:
+            fajlletoltes(frissites["url"], telepito)
+            meta = metabetoltes(mappa)
+            if not meta.get("jar_loader_version"):
+                regi_loader = telepitettloaderverzio(mappa, frissites["tipus"])
+                if regi_loader:
+                    meta["jar_loader_version"] = regi_loader
+                    metamentes(mappa, meta)
+            foverzio = int(meta.get("java") or javafoverzio(meta["verzio"]))
+            java = javautvonal(foverzio) or javaletoltes(foverzio)
+            eredmeny = subprocess.run(
+                [str(java), "-jar", telepito.name, "--installServer"],
+                cwd=str(mappa),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+            if eredmeny.returncode != 0:
+                utolsok = [sor.strip() for sor in (eredmeny.stdout or "").splitlines() if sor.strip()][-15:]
+                raise RuntimeError(t("telepito_hiba") + "\n" + "\n".join(utolsok))
+        finally:
+            telepito.unlink(missing_ok=True)
+            telepito.with_name(telepito.name + ".log").unlink(missing_ok=True)
+            telepito.with_name(telepito.name + ".resz").unlink(missing_ok=True)
         ideiglenes.unlink(missing_ok=True)
         ideiglenes.with_name(ideiglenes.name + ".resz").unlink(missing_ok=True)
+    else:
+        try:
+            fajlletoltes(frissites["url"], ideiglenes)
+            if frissites.get("hash"):
+                if fajlkivonat(ideiglenes, frissites["hash_algoritmus"]) != frissites["hash"]:
+                    raise RuntimeError("Downloaded server file checksum mismatch.")
+            ideiglenes.replace(cel)
+            if frissites["tipus"] == "pumpkin":
+                cel.chmod(cel.stat().st_mode | 0o111)
+        finally:
+            ideiglenes.unlink(missing_ok=True)
+            ideiglenes.with_name(ideiglenes.name + ".resz").unlink(missing_ok=True)
     meta = metabetoltes(mappa)
     meta[frissites["kulcs"]] = frissites["ertek"]
     if frissites.get("hash"):
         meta["jar_" + frissites["hash_algoritmus"]] = frissites["hash"]
+    meta.update(frissites.get("meta", {}))
     metamentes(mappa, meta)
     return frissites["verzio"]
 
 
 def fabricjar(mc, cel, haladas):
-    betolto = [elem["version"] for elem in jsonlekeres("https://meta.fabricmc.net/v2/versions/loader") if elem.get("stable")][0]
-    telepito = [elem["version"] for elem in jsonlekeres("https://meta.fabricmc.net/v2/versions/installer") if elem.get("stable")][0]
-    fajlletoltes("https://meta.fabricmc.net/v2/versions/loader/%s/%s/%s/server/jar" % (mc, betolto, telepito), cel, haladas)
+    betolto, telepito = fabricverziok()
+    fajlletoltes(fabricjarurl(mc, betolto, telepito), cel, haladas)
+    return betolto, telepito
+
+
+def mcverziofrissites(tipus, jelenlegi):
+    if tipus == "bedrock":
+        legujabb = bedrockadat()[1]
+        return legujabb if verzioszamok(legujabb) > verzioszamok(jelenlegi) else None
+    jelenlegi_szamok = verzioszamok(jelenlegi)
+    ujabbak = [ver for ver in verziolista(tipus) if verzioszamok(ver) > jelenlegi_szamok]
+    return rendezes(ujabbak)[0] if ujabbak else None
+
+
+def szerveratvitel(forras, cel, ujmeta, alapnev):
+    forras = Path(forras)
+    cel = Path(cel)
+    regi_meta = metabetoltes(forras)
+    for vilag in backupvilagmappak(forras, regi_meta["tipus"]):
+        if not vilag.exists():
+            continue
+        vilag = vilag.resolve()
+        try:
+            relative = vilag.relative_to(forras.resolve())
+        except ValueError as hiba:
+            raise RuntimeError("The configured world folder is outside the source server.") from hiba
+        shutil.copytree(
+            vilag,
+            cel / relative,
+            ignore=shutil.ignore_patterns("session.lock"),
+            symlinks=True,
+        )
+    fajlok = [
+        "server.properties",
+        "ops.json",
+        "whitelist.json",
+        "banned-ips.json",
+        "banned-players.json",
+        "server-icon.png",
+    ]
+    if regi_meta.get("tipus") == "bedrock":
+        fajlok.extend(("allowlist.json", "permissions.json"))
+    for nev in fajlok:
+        eredeti = forras / nev
+        if eredeti.is_file():
+            shutil.copy2(eredeti, cel / nev)
+    for kulcs in ("ram", "playitcim", "alagut", "pinggy", "pinggyertesites", "backup", "jatekosok"):
+        if kulcs in regi_meta:
+            ujmeta[kulcs] = regi_meta[kulcs]
+    backup = ujmeta.get("backup", {})
+    if backup.get("mappa") and Path(backup["mappa"]) == forras / "backups":
+        backup["mappa"] = str(cel / "backups")
+    ujmeta["atvitel_alapnev"] = alapnev
+    metamentes(cel, ujmeta)

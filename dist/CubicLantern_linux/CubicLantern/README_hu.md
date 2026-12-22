@@ -8,9 +8,11 @@ A CubicLantern Server Manager egy PySide6-alapú alkalmazás Minecraft Java-, Be
 
 - Vanilla, Paper, Purpur, Fabric, Forge, NeoForge, Bedrock és PumpkinMC szerver létrehozása.
 - Java-, szerver- és Bedrock-fájlok automatikus letöltése.
-- Automatikus Paper-, Purpur- és PumpkinMC-frissítéskeresés a szerver megnyitásakor, opcionális letöltéssel.
+- Az alkalmazásbeállítások között módosítható a tálcára minimalizálás, a nyelv és az alkalmazásfrissítés ellenőrzése, valamint törölhetők a Java-futtatók; a szerverfájlok érintetlenek maradnak, a Java szükség esetén újra letöltődik.
+- Automatikus Paper-, Purpur-, Fabric-, Forge-, NeoForge- és PumpkinMC-frissítéskeresés a szerver megnyitásakor, opcionális letöltéssel.
+- Újabb Minecraft-verzió esetén külön szerver hozható létre a világ és a szerverbeállítások átvitelével. A régi szerver megmarad; a modokat és pluginokat újra kell telepíteni.
 - Az alkalmazás induláskor ellenőrzi az új kiadást; a verziók a `docs/version.txt` fájlban és a platformforrásokban vannak megadva.
-- `server.properties` szerkesztő, világkezelő, játékoskezelő, mod- és pluginkezelés.
+- `server.properties` szerkesztő, világkezelő, játékoskezelő, biztonsági mentések, mod- és pluginkezelés.
 - A PumpkinMC a gyenge gépekre javasolt szervertípusként jelenik meg.
 - Playit és Pinggy tunnel külön vagy egyszerre is futtatható.
 - A Playit címe stabilan megmarad. Az ingyenes verziónál több ping fordulhat elő; hosszú ideig futó szerverhez az előfizetés való.
@@ -20,6 +22,16 @@ A CubicLantern Server Manager egy PySide6-alapú alkalmazás Minecraft Java-, Be
 - A Pinggy-folyamatot az alkalmazás felügyeli a 60 perces ingyenes limit miatt. Leálláskor automatikusan újraindul, opcionálisan `/say` üzenetet küld 10 és 5 perccel a lejárat előtt, és van kézi újraindító gomb is, amely visszaállítja az időzítőt.
 - A Simple Voice Chat beállításához útmutató mutatja, hová kell beírni a nyilvános UDP-címet és portot. SVC-hez kényelmes a Playit, mert a címe stabil.
 - Angol (alapértelmezett) és magyar felület.
+
+## Alkalmazásbeállítások
+
+A szerverlista **Beállítások** gombjával nyithatod meg az alkalmazásszintű beállításokat, a szerverek saját beállításaitól elkülönítve. Itt állítható be, hogy az ablak bezárásakor az alkalmazás a rendszertálcára minimalizálódjon-e (ha az elérhető), kiválasztható a felület nyelve, ellenőrizhetők az alkalmazásfrissítések, és törölhetők a CubicLantern által letöltött Java-futtatókörnyezetek. Az alkalmazás induláskor is ellenőrzi az új kiadást. A nyelv módosításakor a futó szerverek leállnak, az alkalmazás pedig újraindul. A frissítés kiválasztása megnyitja a CubicLantern webhelyét; az alkalmazás nem cseréli le automatikusan a futó példányt.
+
+## Szerverfrissítések és verzióátvitel
+
+A Paper- és Purpur-frissítés az adott szervernél kiválasztott Minecraft-verzió legújabb szerver buildjét telepíti. A Fabric-frissítés ugyanahhoz a Minecraft-verzióhoz a legújabb stabil Fabric loadert és installert telepíti. A Forge- és NeoForge-frissítés az adott Minecraft-verzióhoz tartozó szervertelepítőt futtatja. Ezek a frissítések nem változtatják meg a Minecraft-verziót.
+
+Újabb Minecraft-verzió esetén nyisd meg a szerver beállításait, majd válaszd az átviteli lehetőséget. A CubicLantern az eredeti nevét és az új verziószámot tartalmazó névvel külön szervert hoz létre, szükség esetén letölti az új verzióhoz kellő Javát, és átmásolja a világot, a `server.properties` fájlt, a szervertípushoz tartozó játékos- és jogosultságlistákat (Bedrocknál az `allowlist.json` és `permissions.json` fájlokat is), a szerver ikonját és a CubicLantern-beállításokat. A régi szerver változatlanul megmarad. A modokat és pluginokat szándékosan nem másolja át, mert lehet, hogy nem kompatibilisek az új verzióval; az új szerverre neked kell kompatibilis példányokat telepítened. Az átvitel Vanilla, Paper, Purpur, Fabric, Forge, NeoForge és Bedrock szervereknél jelenik meg, ha az adott típushoz van újabb verzió.
 
 ## Futtatás forrásból Windowson
 
@@ -48,7 +60,7 @@ A Releases oldalon letölthető egy Inno Setup Compilerrel készített Windows-t
 
 ## Tunnel kiválasztása
 
-A Playit és a Pinggy külön állítható be, ezért egyszerre is használhatók. A Pinggy szerkesztője három sort tartalmaz, így több TCP-, UDP- vagy HTTP-tunnel is létrehozható. Az alapértelmezett Java-tunnel TCP a 25565-ös porton, az alapértelmezett Bedrock-tunnel UDP a 19133-as porton. A HTTP alapértelmezett helyi portja 8000. A helyi portnak egyeznie kell a megosztani kívánt szerver vagy webszolgáltatás portjával.
+A Playit és a Pinggy külön állítható be, ezért egyszerre is használhatók. A Pinggy szerkesztője három sort tartalmaz, így több TCP-, UDP- vagy HTTP-tunnel is létrehozható. Az alapértelmezett Java-tunnel TCP a 25565-ös porton, az alapértelmezett Bedrock-tunnel UDP a 19132-es porton. A HTTP alapértelmezett helyi portja 8000. A helyi portnak egyeznie kell a megosztani kívánt szerver vagy webszolgáltatás portjával.
 
 Simple Voice Chathez külön UDP-tunnelt használj, majd írd be a nyilvános címet és portot a mod/plugin konfigurációjának `voice_host` és `port` mezőibe, vagy a verziódnak megfelelő mezőkbe. Pinggy esetén új cím generálásakor a konfigurációt frissíteni és a szervert újraindítani kell. Stabil SVC-címhez a Playit praktikusabb.
 
@@ -68,7 +80,7 @@ A korábbi `MinecraftServerMaker` mappát a program automatikusan áthelyezi.
 
 ## Kiadási verziók
 
-A `docs/version.txt` fájl formátuma maradjon ilyen, és minden kiadáskor módosítsd a megfelelő `APP_VERSION` értéket a `main.py` vagy a `Linux/main_linux.py` elején:
+A `docs/version.txt` fájl formátuma maradjon ilyen, és minden kiadáskor módosítsd a megfelelő `APP_VERSION` értéket a `reszek/alap.py` vagy a `Linux/reszek/alap.py` fájlban:
 
 ```text
 windows=v1.1.0
@@ -118,5 +130,5 @@ Az ennek megfelelő PyInstaller-parancsokat a [make_executable_from_py.txt](make
 
 ## Letöltések
 
-- [GitHub / README](https://github.com/zoardgodor/zmcservermanager)
-- [Releases / letöltések](https://github.com/zoardgodor/zmcservermanager/releases)
+- [GitHub / README](https://github.com/zoardgodor/CubicLantern)
+- [Releases / letöltések](https://github.com/zoardgodor/CubicLantern/releases)
