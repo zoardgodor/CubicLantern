@@ -3,7 +3,7 @@
 ; Non-commercial use only
 
 #define MyAppName "CubicLantern"
-#define MyAppVersion "v2.0.0"
+#define MyAppVersion "v2.0.1"
 #define MyAppPublisher "Zoárd Gódor"
 #define MyAppURL "https://cubiclantern.xyz/"
 #define MyAppExeName "CubicLantern.exe"

@@ -1,6 +1,6 @@
-APP_VERSION = "v2.0.0L"
-APP_VERSION_URL = "https://zoardgodor.github.io/CubicLantern/version.txt"
-APP_WEBSITE_URL = "https://zoardgodor.github.io/CubicLantern/"
+APP_VERSION = "v2.0.1L"
+APP_VERSION_URL = "https://cubiclantern.xyz/version.txt"
+APP_WEBSITE_URL = "https://cubiclantern.xyz/"
 
 import sys
 import os
