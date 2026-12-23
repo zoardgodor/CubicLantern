@@ -15,6 +15,7 @@ const TRUSTED_HOSTS: &[&str] = &[
     "github.com",
     "githubusercontent.com",
     "zoardgodor.github.io",
+    "cubiclantern.xyz",
     "mojang.com",
     "minecraft.net",
     "minecraft-services.net",
@@ -242,6 +243,8 @@ mod tests {
     fn trusts_only_https_hosts_and_subdomains() {
         assert!(trusted_url("https://piston-data.mojang.com/file"));
         assert!(trusted_url("https://api.papermc.io/file"));
+        assert!(trusted_url("https://cubiclantern.xyz/version.txt"));
+        assert!(trusted_url("https://www.cubiclantern.xyz/version.txt"));
         assert!(!trusted_url("http://mojang.com/file"));
         assert!(!trusted_url("https://mojang.com.attacker.example/file"));
         assert!(!trusted_url("https://user@github.com/file"));

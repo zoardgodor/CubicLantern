@@ -751,7 +751,7 @@ dependencies = [
 
 [[package]]
 name = "cubiclantern-core"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "chrono",
  "dirs",
@@ -773,7 +773,7 @@ dependencies = [
 
 [[package]]
 name = "cubiclantern-desktop"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "chrono",
  "cubiclantern-core",
@@ -788,14 +788,14 @@ dependencies = [
 
 [[package]]
 name = "cubiclantern-linux"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "cubiclantern-desktop",
 ]
 
 [[package]]
 name = "cubiclantern-windows"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "cubiclantern-desktop",
 ]

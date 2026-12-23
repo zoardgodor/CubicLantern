@@ -859,7 +859,7 @@ impl DesktopApp {
             let result = (|| {
                 let platform = if cfg!(windows) { "windows" } else { "linux" };
                 let response = cubiclantern_core::network::get_text(
-                    "https://zoardgodor.github.io/CubicLantern/version.txt",
+                    "https://cubiclantern.xyz/version.txt",
                     std::time::Duration::from_secs(8),
                 )?;
                 let remote = response.lines().find_map(|line| {
@@ -869,7 +869,7 @@ impl DesktopApp {
                 let Some(remote) = remote else {
                     return Err(format!("No version entry for {platform}."));
                 };
-                let local = if cfg!(windows) { "v2.0.0" } else { "v2.0.0L" };
+                let local = if cfg!(windows) { "v2.0.1" } else { "v2.0.1L" };
                 Ok(compare_app_versions(&remote, local).then_some(remote))
             })();
             let _ = sender.send(WorkerResult::AppUpdate(result));

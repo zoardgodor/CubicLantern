@@ -167,6 +167,7 @@ MEGBIZHATO_HOSTOK = (
     "github.com",
     "githubusercontent.com",
     "zoardgodor.github.io",
+    "cubiclantern.xyz",
     "mojang.com",
     "minecraft.net",
     "minecraft-services.net",
