@@ -1,3 +1,39 @@
+def pinggycimkereso(statusz):
+    # Kiszedi a nyilvanos cimet a kliens kimenetebol, es a statuszfajlba irja.
+    minta = re.compile(r"(?:tcp|udp|https?)://[A-Za-z0-9.-]+\.(?:pinggy\.link|pinggy\.online|pinggy-free\.link)(?::\d+)?(?=[^A-Za-z0-9.:-])")
+    ansi = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-_]")
+    allapota = {"puffer": "", "cim": None}
+
+    def etet(szoveg):
+        if not statusz:
+            return
+        allapota["puffer"] = (allapota["puffer"] + szoveg)[-4000:]
+        talalatok = minta.findall(ansi.sub(" ", allapota["puffer"]))
+        if not talalatok:
+            return
+        # HTTP eseten a https cimet reszesitjuk elonyben.
+        cim = next((x for x in reversed(talalatok) if x.startswith("https://")), talalatok[-1])
+        if cim == allapota["cim"]:
+            return
+        try:
+            ideiglenes = Path(statusz + ".tmp")
+            ideiglenes.write_text(json.dumps({"cim": cim, "ido": time.time()}), encoding="utf-8")
+            os.replace(ideiglenes, statusz)
+            allapota["cim"] = cim
+        except OSError:
+            pass
+
+    return etet
+
+
+def pinggystatusztorles(statusz):
+    if statusz:
+        try:
+            Path(statusz).unlink()
+        except OSError:
+            pass
+
+
 def pinggysegitofolyamat():
     jel = "--cubiclantern-pinggy-tunnel"
     try:
@@ -20,7 +56,8 @@ def pinggysegitofolyamat():
     if adatok.get("nyelv") in szovegek:
         allapot["nyelv"] = adatok["nyelv"]
     try:
-        kilepesi_kod = pinggyptyparancs(parancs)
+        statusz = adatok.get("statusz")
+        kilepesi_kod = pinggyptyparancs(parancs, statusz)
     except OSError as hiba:
         kilepesi_kod = 1
         if not adatok.get("pinggy_cli"):
@@ -45,7 +82,7 @@ def pinggysegitofolyamat():
     print(t("pinggy_cli_hiba"))
     sys.stdout.flush()
     try:
-        return pinggyptyparancs(adatok["fallback"])
+        return pinggyptyparancs(adatok["fallback"], adatok.get("statusz"))
     except OSError as hiba:
         print("OpenSSH could not be started: %s" % hiba)
         print(t("pinggy_ssh_hianyzik"))
@@ -62,18 +99,34 @@ def pinggyhibavarakozas():
         time.sleep(30)
 
 
-def pinggyptyparancs(parancs):
+def pinggyptyparancs(parancs, statusz=None):
+    pinggystatusztorles(statusz)
+    try:
+        return pinggyptyfuttatas(parancs, pinggycimkereso(statusz))
+    finally:
+        pinggystatusztorles(statusz)
+
+
+def pinggyptyfuttatas(parancs, etet):
     import pty
     import select
 
     def kiir(adat):
         szoveg = adat.decode("utf-8", errors="replace")
+        etet(szoveg)
         sys.stdout.write(szoveg)
         sys.stdout.flush()
 
     pid, leiro = pty.fork()
     if pid == 0:
-        os.execvp(parancs[0], parancs)
+        os.execvpe(parancs[0], parancs, tisztakornyezet())
+    # Szeles pseudo-terminal, hogy a cim ne torjon ket sorba.
+    try:
+        import fcntl
+        import termios
+        fcntl.ioctl(leiro, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 200, 0, 0))
+    except (ImportError, OSError):
+        pass
     elozo_kezelok = {}
     gyerek_kilepett = False
 

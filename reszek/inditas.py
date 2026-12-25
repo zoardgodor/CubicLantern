@@ -1,3 +1,39 @@
+def pinggycimkereso(statusz):
+    # Kiszedi a nyilvanos cimet a kliens kimenetebol, es a statuszfajlba irja.
+    minta = re.compile(r"(?:tcp|udp|https?)://[A-Za-z0-9.-]+\.(?:pinggy\.link|pinggy\.online|pinggy-free\.link)(?::\d+)?(?=[^A-Za-z0-9.:-])")
+    ansi = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-_]")
+    allapota = {"puffer": "", "cim": None}
+
+    def etet(szoveg):
+        if not statusz:
+            return
+        allapota["puffer"] = (allapota["puffer"] + szoveg)[-4000:]
+        talalatok = minta.findall(ansi.sub(" ", allapota["puffer"]))
+        if not talalatok:
+            return
+        # HTTP eseten a https cimet reszesitjuk elonyben.
+        cim = next((x for x in reversed(talalatok) if x.startswith("https://")), talalatok[-1])
+        if cim == allapota["cim"]:
+            return
+        try:
+            ideiglenes = Path(statusz + ".tmp")
+            ideiglenes.write_text(json.dumps({"cim": cim, "ido": time.time()}), encoding="utf-8")
+            os.replace(ideiglenes, statusz)
+            allapota["cim"] = cim
+        except OSError:
+            pass
+
+    return etet
+
+
+def pinggystatusztorles(statusz):
+    if statusz:
+        try:
+            Path(statusz).unlink()
+        except OSError:
+            pass
+
+
 def pinggysegitofolyamat():
     jel = "--cubiclantern-pinggy-tunnel"
     try:
@@ -32,10 +68,16 @@ def pinggysegitofolyamat():
                 sys.stdin = open("CONIN$", "r", encoding="utf-8", errors="replace")
         except OSError:
             pass
+        # Ha nincs konzol, a print() ne dontse be a segitofolyamatot.
+        if sys.stdout is None:
+            sys.stdout = open(os.devnull, "w", encoding="utf-8")
+        if sys.stderr is None:
+            sys.stderr = sys.stdout
     if adatok.get("nyelv") in szovegek:
         allapot["nyelv"] = adatok["nyelv"]
     try:
-        kilepesi_kod = pinggyptyparancs(parancs)
+        statusz = adatok.get("statusz")
+        kilepesi_kod = pinggyptyparancs(parancs, statusz)
     except OSError as hiba:
         kilepesi_kod = 1
         if not adatok.get("pinggy_cli"):
@@ -60,7 +102,7 @@ def pinggysegitofolyamat():
     print(t("pinggy_cli_hiba"))
     sys.stdout.flush()
     try:
-        return pinggyptyparancs(adatok["fallback"])
+        return pinggyptyparancs(adatok["fallback"], adatok.get("statusz"))
     except OSError as hiba:
         print("OpenSSH could not be started: %s" % hiba)
         print(t("pinggy_ssh_hianyzik"))
@@ -77,11 +119,32 @@ def pinggyhibavarakozas():
         time.sleep(30)
 
 
-def pinggyptyparancs(parancs):
+def pinggyptyparancs(parancs, statusz=None):
+    pinggystatusztorles(statusz)
+    try:
+        return pinggyptyfuttatas(parancs, pinggycimkereso(statusz))
+    finally:
+        pinggystatusztorles(statusz)
+
+
+def pinggyptyfuttatas(parancs, etet):
     try:
         from winpty import PtyProcess, WinptyError
     except ImportError:
-        folyamat = subprocess.Popen(parancs, stdin=subprocess.PIPE)
+        folyamat = subprocess.Popen(parancs, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+        def olvas():
+            while True:
+                adat = os.read(folyamat.stdout.fileno(), 4096)
+                if not adat:
+                    break
+                szoveg = adat.decode("utf-8", errors="replace")
+                etet(szoveg)
+                sys.stdout.write(szoveg)
+                sys.stdout.flush()
+
+        olvaso = threading.Thread(target=olvas, daemon=True)
+        olvaso.start()
         time.sleep(2)
         try:
             folyamat.stdin.write(b"\n")
@@ -89,9 +152,11 @@ def pinggyptyparancs(parancs):
             folyamat.stdin.close()
         except (BrokenPipeError, OSError):
             pass
-        return folyamat.wait()
+        kod = folyamat.wait()
+        olvaso.join(timeout=1)
+        return kod
     try:
-        folyamat = PtyProcess.spawn(subprocess.list2cmdline(parancs))
+        folyamat = PtyProcess.spawn(parancs, dimensions=(40, 200))
     except WinptyError as hiba:
         raise OSError(str(hiba)) from hiba
 
@@ -102,6 +167,7 @@ def pinggyptyparancs(parancs):
             except (EOFError, OSError):
                 break
             if adat:
+                etet(adat)
                 sys.stdout.write(adat)
                 sys.stdout.flush()
             elif not folyamat.isalive():

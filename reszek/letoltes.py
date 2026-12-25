@@ -164,7 +164,7 @@ def pinggysshparancs(tunnel):
     port = int(tunnel.get("port") or (19132 if tipus == "udp" else 25565))
     cel = "127.0.0.1:%d" % port
     host = "free.pinggy.io" if tipus == "http" else "tcp@free.pinggy.io"
-    return sshprogram() or "ssh.exe", ["-p", "443", "-R0:" + cel, host]
+    return sshprogram() or "ssh.exe", ["-p", "443", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=3", "-o", "ExitOnForwardFailure=yes", "-R0:" + cel, host]
 
 
 def pinggyparancs(tunnel):
@@ -190,7 +190,7 @@ def powershellszoveg(szoveg):
     return "'" + str(szoveg).replace("'", "''") + "'"
 
 
-def pinggysegitoprogram(program, argumentumok, fallback=None, tipus="tcp"):
+def pinggysegitoprogram(program, argumentumok, fallback=None, tipus="tcp", statusz=None):
     if getattr(sys, "frozen", False):
         elo = [sys.executable, "--cubiclantern-pinggy-tunnel"]
     else:
@@ -200,6 +200,7 @@ def pinggysegitoprogram(program, argumentumok, fallback=None, tipus="tcp"):
         "argumentumok": [str(x) for x in argumentumok],
         "fallback": fallback,
         "tipus": tipus,
+        "statusz": statusz,
         "pinggy_cli": program == pinggyprogram(),
         "nyelv": allapot.get("nyelv", "en"),
     }
@@ -207,6 +208,22 @@ def pinggysegitoprogram(program, argumentumok, fallback=None, tipus="tcp"):
         adatok["fallback"] = [str(fallback[0])] + [str(x) for x in fallback[1]]
     payload = base64.b64encode(json.dumps(adatok).encode("utf-8")).decode("ascii")
     return elo + [payload]
+
+
+def pinggyfolyamatadatok(folyamat, statusz, tunnel, cim):
+    folyamat.pinggy_statusz = statusz
+    folyamat.pinggy_tunnel = dict(tunnel)
+    folyamat.pinggy_ablakcim = cim
+    folyamat.pinggy_cim = None
+    folyamat.pinggy_hibak = []
+
+
+def pinggystatuszolvasas(statusz):
+    try:
+        adat = json.loads(Path(statusz).read_text(encoding="utf-8"))
+        return {"cim": str(adat["cim"]), "ido": float(adat["ido"])}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def pinggyterminal(tunnel, mappa, cim):
@@ -218,8 +235,9 @@ def pinggyterminal(tunnel, mappa, cim):
     program, argumentumok = parancs
     cli = pinggyprogram()
     fallback = pinggysshparancs(tunnel) if cli and tunnel.get("tipus", "tcp") != "udp" else None
-    segito = pinggysegitoprogram(program, argumentumok, fallback, tunnel.get("tipus", "tcp"))
-    lista = ", ".join(powershellszoveg(x) for x in segito[1:])
+    statusz = mappa / (".cubiclantern_pinggy_%s.status" % uuid.uuid4().hex)
+    segito = pinggysegitoprogram(program, argumentumok, fallback, tunnel.get("tipus", "tcp"), str(statusz))
+    lista = powershellszoveg(subprocess.list2cmdline(segito[1:]))
     tipus = tunnel.get("tipus", "tcp")
     port = int(tunnel.get("port") or (19132 if tipus == "udp" else 25565))
     lan = lan_ipv4_cim() or t("pinggy_lan_nincs")
@@ -234,17 +252,23 @@ def pinggyterminal(tunnel, mappa, cim):
     sorok += [
         "$program = %s" % powershellszoveg(segito[0]),
         "Write-Host 'The tunnel is running in this window.'",
+        "$delay = 2",
         "while ($true) {",
-        "Start-Process -FilePath $program -ArgumentList @(%s) -NoNewWindow -Wait" % lista,
-        "Start-Sleep -Seconds 2",
+        "$start = Get-Date",
+        "Start-Process -FilePath $program -ArgumentList %s -NoNewWindow -Wait" % lista,
+        "if (((Get-Date) - $start).TotalSeconds -lt 20) { $delay = [Math]::Min($delay * 2, 30) } else { $delay = 2 }",
+        "Start-Sleep -Seconds $delay",
         "}",
     ]
-    launcher.write_text("\r\n".join(sorok) + "\r\n", encoding="utf-8")
-    return subprocess.Popen(
+    launcher.write_bytes(("\r\n".join(sorok) + "\r\n").encode("utf-8-sig"))
+    folyamat = subprocess.Popen(
         ["cmd.exe", "/d", "/c", "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(launcher)],
         cwd=str(mappa),
         creationflags=subprocess.CREATE_NEW_CONSOLE,
     )
+    folyamat.pinggy_launcher = launcher
+    pinggyfolyamatadatok(folyamat, statusz, tunnel, cim)
+    return folyamat
 
 
 def playitapipost(utvonal, adatok):

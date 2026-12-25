@@ -837,6 +837,10 @@ class iranyitooldal(QWidget):
         self.pinggyujragomb = QPushButton(t("pinggy_ujra"))
         self.pinggyujragomb.clicked.connect(self.pinggyujrainditas)
         pinggygombsor.addWidget(self.pinggyujragomb)
+        self.pinggymasologomb = QPushButton(t("pinggy_masol"))
+        self.pinggymasologomb.clicked.connect(self.pinggycimmasolas)
+        self.pinggymasologomb.setEnabled(False)
+        pinggygombsor.addWidget(self.pinggymasologomb)
         pinggygombsor.addStretch()
         pinggyelrendezes.addLayout(pinggygombsor)
         self.pinggyertesites = QCheckBox(t("pinggy_ertesites"))
@@ -844,6 +848,7 @@ class iranyitooldal(QWidget):
         self.pinggyertesites.toggled.connect(self.pinggyertesitesmentese)
         pinggyelrendezes.addWidget(self.pinggyertesites)
         self.pinggyallapot = QLabel()
+        self.pinggyallapot.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.pinggyallapot.setObjectName("halvany")
         self.pinggyallapot.setWordWrap(True)
         pinggyelrendezes.addWidget(self.pinggyallapot)
@@ -876,6 +881,11 @@ class iranyitooldal(QWidget):
         self.playitablak.show()
         self.playitablak.raise_()
         self.playitablak.activateWindow()
+
+    def pinggycimmasolas(self):
+        # Minecrafthoz a tcp:// es udp:// elotag nem kell.
+        cimek = [re.sub(r"^(tcp|udp)://", "", cim) for cim in self.szerver.pinggycimlista]
+        QApplication.clipboard().setText("\n".join(cimek))
 
     def pinggyablakmegnyitasa(self):
         self.pinggyablak.show()
@@ -1051,6 +1061,7 @@ class iranyitooldal(QWidget):
             self.pinggygombablak.style().unpolish(self.pinggygombablak)
             self.pinggygombablak.style().polish(self.pinggygombablak)
             self.pinggymentese()
+            self.pinggymasologomb.setEnabled(bool(self.szerver.pinggycimlista))
             self.pinggyallapot.setText(t("pinggy_allapot") + ": " + (self.szerver.pinggyallapot or t("pinggy_all")))
 
     def cimmentes(self):

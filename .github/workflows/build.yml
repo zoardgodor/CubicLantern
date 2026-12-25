@@ -1,0 +1,28 @@
+name: Windows build
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -r requirements.txt
+      - name: PyInstaller
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onedir --windowed
+          --hidden-import=PySide6.QtCore --hidden-import=PySide6.QtGui --hidden-import=PySide6.QtWidgets
+          --hidden-import=psutil --hidden-import=winpty --collect-all=winpty --hidden-import=json --hidden-import=tomllib
+          --hidden-import=tomli --hidden-import=uuid --hidden-import=tarfile --hidden-import=shlex
+          --hidden-import=signal --hidden-import=threading --hidden-import=secrets --hidden-import=zipfile
+          --hidden-import=urllib.request --hidden-import=urllib.error --hidden-import=urllib.parse
+          --add-data "reszek;reszek" --add-data "icon-CL-icon-pack/icon-CL.ico;."
+          --icon=icon-CL-icon-pack/icon-CL.ico --name CubicLantern main.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: CubicLantern-windows
+          path: dist/CubicLantern/
+          if-no-files-found: error

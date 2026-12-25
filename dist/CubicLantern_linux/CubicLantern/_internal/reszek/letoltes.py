@@ -127,8 +127,27 @@ def kulonterminal(program, argumentumok, munkamappa, cim):
     elif terminal:
         parancs = [terminal, "-T", cim, "-e"] + parancs
     else:
-        return subprocess.Popen(parancs, cwd=munkamappa)
-    return subprocess.Popen(parancs, cwd=munkamappa)
+        return subprocess.Popen(parancs, cwd=munkamappa, env=tisztakornyezet())
+    return subprocess.Popen(parancs, cwd=munkamappa, env=tisztakornyezet())
+
+
+def tisztakornyezet():
+    # A PyInstaller a sajat konyvtarait teszi a kornyezetbe; a rendszerprogramok
+    # (terminal, ssh) ezektol elromolhatnak.
+    kornyezet = dict(os.environ)
+    if not getattr(sys, "frozen", False):
+        return kornyezet
+    eredeti = kornyezet.pop("LD_LIBRARY_PATH_ORIG", None)
+    if eredeti is None:
+        kornyezet.pop("LD_LIBRARY_PATH", None)
+    else:
+        kornyezet["LD_LIBRARY_PATH"] = eredeti
+    csomag = getattr(sys, "_MEIPASS", None)
+    for kulcs in ("QT_PLUGIN_PATH", "QML_IMPORT_PATH", "QML2_IMPORT_PATH"):
+        if csomag and kornyezet.get(kulcs, "").startswith(csomag):
+            kornyezet.pop(kulcs)
+    kornyezet["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    return kornyezet
 
 
 def pinggyprogram():
@@ -171,7 +190,7 @@ def pinggysshparancs(tunnel):
     cel = "127.0.0.1:%d" % port
     celirany = "free.pinggy.io" if tipus == "http" else "tcp@free.pinggy.io"
     program = sshprogram() or "ssh"
-    argumentumok = ["-p", "443", "-o", "StrictHostKeyChecking=no", "-o", "ServerAliveInterval=30", "-R0:" + cel, celirany]
+    argumentumok = ["-p", "443", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=3", "-o", "ExitOnForwardFailure=yes", "-R0:" + cel, celirany]
     return program, argumentumok
 
 
@@ -182,7 +201,7 @@ def pinggyparancs(tunnel):
     program = pinggyprogram()
     if tipus == "udp":
         program = program or "pinggy"
-        return program, ["--type", "udp", "-l", str(port)]
+        return program, ["-p", "443", "-R0:localhost:%d" % port, "udp@free.pinggy.io"]
     if program:
         cel = "localhost:%d" % port
         celirany = "free.pinggy.io" if tipus == "http" else "tcp@free.pinggy.io"
@@ -194,7 +213,7 @@ def pinggyparancsszoveg(program, argumentumok):
     return shlex.join([program] + argumentumok)
 
 
-def pinggysegitoprogram(program, argumentumok, fallback=None, tipus="tcp"):
+def pinggysegitoprogram(program, argumentumok, fallback=None, tipus="tcp", statusz=None):
     if getattr(sys, "frozen", False):
         elo = [sys.executable, "--cubiclantern-pinggy-tunnel"]
     else:
@@ -204,6 +223,7 @@ def pinggysegitoprogram(program, argumentumok, fallback=None, tipus="tcp"):
         "argumentumok": [str(x) for x in argumentumok],
         "fallback": fallback,
         "tipus": tipus,
+        "statusz": statusz,
         "pinggy_cli": program == pinggyprogram(),
         "nyelv": allapot.get("nyelv", "en"),
     }
@@ -211,6 +231,22 @@ def pinggysegitoprogram(program, argumentumok, fallback=None, tipus="tcp"):
         adatok["fallback"] = [str(fallback[0])] + [str(x) for x in fallback[1]]
     payload = base64.b64encode(json.dumps(adatok).encode("utf-8")).decode("ascii")
     return elo + [payload]
+
+
+def pinggyfolyamatadatok(folyamat, statusz, tunnel, cim):
+    folyamat.pinggy_statusz = statusz
+    folyamat.pinggy_tunnel = dict(tunnel)
+    folyamat.pinggy_ablakcim = cim
+    folyamat.pinggy_cim = None
+    folyamat.pinggy_hibak = []
+
+
+def pinggystatuszolvasas(statusz):
+    try:
+        adat = json.loads(Path(statusz).read_text(encoding="utf-8"))
+        return {"cim": str(adat["cim"]), "ido": float(adat["ido"])}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def pinggyterminal(tunnel, mappa, cim):
@@ -223,7 +259,8 @@ def pinggyterminal(tunnel, mappa, cim):
     program, argumentumok = parancs
     cli = pinggyprogram()
     fallback = pinggysshparancs(tunnel) if cli and tunnel.get("tipus", "tcp") != "udp" else None
-    segito = pinggysegitoprogram(program, argumentumok, fallback, tunnel.get("tipus", "tcp"))
+    statusz = mappa / (".cubiclantern_pinggy_%s.status" % uuid.uuid4().hex)
+    segito = pinggysegitoprogram(program, argumentumok, fallback, tunnel.get("tipus", "tcp"), str(statusz))
     parancs = pinggyparancsszoveg(segito[0], segito[1:])
     sorok = [
         "#!/bin/sh",
@@ -246,7 +283,15 @@ def pinggyterminal(tunnel, mappa, cim):
     if tunnel.get("tipus", "tcp") == "tcp":
         uzenetek.append(t("pinggy_tcp_tipp"))
     sorok += ["printf '%%s\\n' %s" % shlex.quote(uzenet) for uzenet in uzenetek]
-    sorok += ["while true; do " + parancs + " & child=$!; wait \"$child\"; child=; sleep 1; done"]
+    sorok += [
+        "delay=2",
+        "while true; do",
+        "  start=$(date +%s)",
+        "  " + parancs + " & child=$!; wait \"$child\"; child=",
+        "  if [ $(( $(date +%s) - start )) -lt 20 ]; then delay=$(( delay * 2 )); [ $delay -gt 30 ] && delay=30; else delay=2; fi",
+        "  sleep $delay & child=$!; wait \"$child\"; child=",
+        "done",
+    ]
     launcher.write_text("\n".join(sorok) + "\n", encoding="utf-8")
     launcher.chmod(0o755)
     terminal = shutil.which("gnome-terminal") or shutil.which("konsole") or shutil.which("xterm") or shutil.which("x-terminal-emulator")
@@ -259,9 +304,10 @@ def pinggyterminal(tunnel, mappa, cim):
         parancs = [terminal, "-T", cim, "-e", "sh", str(launcher)]
     else:
         raise RuntimeError("No graphical terminal emulator was found.")
-    folyamat = subprocess.Popen(parancs, cwd=str(mappa), start_new_session=True)
+    folyamat = subprocess.Popen(parancs, cwd=str(mappa), start_new_session=True, env=tisztakornyezet())
     setattr(folyamat, "pinggy_pidfajl", pidfajl)
     setattr(folyamat, "pinggy_launcher", launcher)
+    pinggyfolyamatadatok(folyamat, statusz, tunnel, cim)
     return folyamat
 
 
