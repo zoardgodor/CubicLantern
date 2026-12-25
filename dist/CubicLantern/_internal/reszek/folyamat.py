@@ -75,6 +75,7 @@ class szerverfolyamat(QObject):
         self.pinggyaktiv = False
         self.pinggyujraindul = False
         self.pinggyhatarido = 0.0
+        self.pinggycimlista = []
         self.pinggyfigyelmeztetes10 = False
         self.pinggyfigyelmeztetes5 = False
         self.backupfolyamatban = False
@@ -443,7 +444,7 @@ class szerverfolyamat(QObject):
         self.metamentese()
 
     def pinggyfut(self):
-        return bool(self.pinggyfolyamatok) and all(folyamat.poll() is None for folyamat in self.pinggyfolyamatok)
+        return self.pinggyaktiv and bool(self.pinggyfolyamatok)
 
     def pinggyszerveruzenet(self, kulcs):
         if self.meta.get("pinggyertesites", True):
@@ -480,18 +481,27 @@ class szerverfolyamat(QObject):
             return
         self.pinggyaktiv = True
         self.pinggyujraindul = False
-        self.pinggyhatarido = time.monotonic() + 3600
+        self.pinggyhatarido = 0.0
         self.pinggyfigyelmeztetes10 = False
         self.pinggyfigyelmeztetes5 = False
         self.pinggyallapot = t("pinggy_fut")
         self.pinggyszerveruzenet("pinggy_ujraindult" if ujrainditas else "pinggy_elindult")
         self.playitvaltozas.emit()
 
+    def pinggyegyleallitas(self, folyamat):
+        if folyamat.poll() is None:
+            subprocess.run(["taskkill", "/PID", str(folyamat.pid), "/T", "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        for fajl in (folyamat.pinggy_launcher, folyamat.pinggy_statusz):
+            try:
+                fajl.unlink(missing_ok=True)
+            except OSError:
+                pass
+
     def pinggyfolyamatleallitas(self):
         for folyamat in self.pinggyfolyamatok:
-            if folyamat.poll() is None:
-                subprocess.run(["taskkill", "/PID", str(folyamat.pid), "/T", "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+            self.pinggyegyleallitas(folyamat)
         self.pinggyfolyamatok = []
+        self.pinggycimlista = []
 
     def pinggyleallitas(self, kezi=True, uzenet=True):
         if kezi:
@@ -513,22 +523,72 @@ class szerverfolyamat(QObject):
         QTimer.singleShot(1500, lambda: self.pinggyinditas(tunnelek, True) if self.pinggyaktiv else None)
 
     def pinggyfigyelo(self):
-        if not self.pinggyaktiv:
+        if not self.pinggyaktiv or self.pinggyujraindul:
             return
-        if not self.pinggyfut():
-            self.pinggyszerveruzenet("pinggy_leallt_uzenet")
-            self.pinggyujrainditas()
+        most = time.time()
+        cimek = []
+        lejaratok = []
+        for index, folyamat in enumerate(list(self.pinggyfolyamatok)):
+            adat = pinggystatuszolvasas(folyamat.pinggy_statusz)
+            lejart = adat is not None and most - adat["ido"] > 3660
+            if folyamat.poll() is not None or lejart:
+                if not self.pinggyegyujrainditas(index, lejart):
+                    return
+                continue
+            if adat:
+                cim = adat["cim"]
+                cimek.append(cim)
+                lejaratok.append(adat["ido"] + 3600)
+                if cim != folyamat.pinggy_cim:
+                    folyamat.pinggy_cim = cim
+                    self.kiir("Pinggy: " + cim)
+        allapot_szoveg = "\n".join([t("pinggy_fut")] + cimek)
+        if cimek != self.pinggycimlista or allapot_szoveg != self.pinggyallapot:
+            self.pinggycimlista = cimek
+            self.pinggyallapot = allapot_szoveg
+            self.playitvaltozas.emit()
+        if not lejaratok:
             return
-        hatralevo = self.pinggyhatarido - time.monotonic()
-        if hatralevo <= 0:
-            self.pinggyujrainditas()
+        kovetkezo = min(lejaratok)
+        if kovetkezo != self.pinggyhatarido:
+            self.pinggyhatarido = kovetkezo
+            self.pinggyfigyelmeztetes10 = False
+            self.pinggyfigyelmeztetes5 = False
+        hatralevo = kovetkezo - most
+        if not self.meta.get("pinggyertesites", True):
             return
-        if self.meta.get("pinggyertesites", True) and hatralevo <= 600 and not self.pinggyfigyelmeztetes10:
+        if 300 < hatralevo <= 600 and not self.pinggyfigyelmeztetes10:
             self.parancs("say " + t("pinggy_lejar_10"))
             self.pinggyfigyelmeztetes10 = True
-        if self.meta.get("pinggyertesites", True) and hatralevo <= 300 and not self.pinggyfigyelmeztetes5:
+        if 0 < hatralevo <= 300 and not self.pinggyfigyelmeztetes5:
             self.parancs("say " + t("pinggy_lejar_5"))
             self.pinggyfigyelmeztetes5 = True
+
+    def pinggyegyujrainditas(self, index, lejart):
+        # Csak az erintett tunnelt inditja ujra, a tobbi cime megmarad.
+        regi = self.pinggyfolyamatok[index]
+        most = time.monotonic()
+        if not lejart:
+            regi.pinggy_hibak = [x for x in regi.pinggy_hibak if most - x < 600] + [most]
+        if len(regi.pinggy_hibak) >= 3:
+            self.pinggyleallitas(True, True)
+            self.pinggyallapot = t("pinggy_leallt_uzenet")
+            self.playitvaltozas.emit()
+            return False
+        tunnel, cim, hibak = regi.pinggy_tunnel, regi.pinggy_ablakcim, regi.pinggy_hibak
+        self.pinggyegyleallitas(regi)
+        try:
+            uj = pinggyterminal(tunnel, self.mappa, cim)
+        except (OSError, RuntimeError) as hiba:
+            self.pinggyfolyamatok.pop(index)
+            self.pinggyleallitas(True, False)
+            self.pinggyallapot = t("playit_hiba", hiba=str(hiba))
+            self.playitvaltozas.emit()
+            return False
+        uj.pinggy_hibak = hibak
+        self.pinggyfolyamatok[index] = uj
+        self.pinggyszerveruzenet("pinggy_ujraindult")
+        return True
 
     def backupinditas(self, kezi=False):
         backup = self.meta.get("backup", {})
