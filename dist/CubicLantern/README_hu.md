@@ -14,6 +14,7 @@ A CubicLantern Server Manager egy PySide6-alapú alkalmazás Minecraft Java-, Be
 - Az alkalmazás induláskor ellenőrzi az új kiadást; a verziók a `docs/version.txt` fájlban és a platformforrásokban vannak megadva.
 - `server.properties` szerkesztő, világkezelő, játékoskezelő, biztonsági mentések, mod- és pluginkezelés.
 - A PumpkinMC a gyenge gépekre javasolt szervertípusként jelenik meg.
+- A szerver megnyitásakor betöltési jelzés jelenik meg. A játékosok oldalon keresés és frissítés érhető el, a játékosok online/offline állapota látszik, a ban és OP műveletek visszavonhatók. Fabric szervernél piros figyelmeztetés jelzi, ha hiányzik a Fabric API; ezt kézzel kell a mods mappába helyezni.
 - Playit és Pinggy tunnel külön vagy egyszerre is futtatható.
 - A Playit címe stabilan megmarad. Az ingyenes verziónál több ping fordulhat elő; hosszú ideig futó szerverhez az előfizetés való.
 - A Pinggy fiók nélkül, egyszerűen használható rövid alkalmakhoz. Ingyenesen egyszerre három tunnel futtatható, de 60 percenként új cím készül.

@@ -1,4 +1,4 @@
-APP_VERSION = "v2.0.1"
+APP_VERSION = "v2.0.2"
 APP_VERSION_URL = "https://cubiclantern.xyz/version.txt"
 APP_WEBSITE_URL = "https://cubiclantern.xyz/"
 

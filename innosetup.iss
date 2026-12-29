@@ -3,7 +3,7 @@
 ; Non-commercial use only
 
 #define MyAppName "CubicLantern"
-#define MyAppVersion "v2.0.1"
+#define MyAppVersion "v2.0.2"
 #define MyAppPublisher "Zoárd Gódor"
 #define MyAppURL "https://cubiclantern.xyz/"
 #define MyAppExeName "CubicLantern.exe"
@@ -11,7 +11,7 @@
 [Setup]
 ; NOTE: The value of AppId uniquely identifies this application. Do not use the same AppId value in installers for other applications.
 ; (To generate a new GUID, click Tools | Generate GUID inside the IDE.)
-AppId={{2BA16627-D2A7-41AF-8DEE-F19601297CA2}
+AppId={{BF25310A-5B7D-4F06-AFE3-0B552858F262}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 ;AppVerName={#MyAppName} {#MyAppVersion}
