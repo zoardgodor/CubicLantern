@@ -11,6 +11,8 @@ Ez a mappa tartalmazza a CubicLantern Server Manager Linuxos forrását, Linuxos
 - Paper-, Purpur-, Fabric-, Forge-, NeoForge- és PumpkinMC-szerverfájlok frissítése a beállított Minecraft-verzió megváltoztatása nélkül.
 - Külön szerver létrehozása újabb Minecraft-verzióhoz úgy, hogy az eredeti szerver megmaradjon.
 - Szerverbeállítások, világok, játékosok, biztonsági mentések, modok és pluginok kezelése.
+- Szerver megnyitásakor betöltési jelzés jelenik meg. A játékoslista kereshető és frissíthető, az online/offline állapot látszik, a ban és OP műveletek visszavonhatók.
+- Fabric szervernél piros figyelmeztetés jelzi, ha hiányzik a Fabric API. Ezt kézzel kell a mods mappába helyezni; a CubicLantern nem tölti le.
 - Playit és szerverenként legfeljebb három Pinggy-tunnel beállítása; a két szolgáltatás egyszerre is használható.
 - Szerkeszthető helyi portú TCP-, UDP/Bedrock- és HTTP-Pinggy-tunnelek.
 - A Pinggy külön terminálablakokban fut; az alkalmazás felügyeli a 60 perces ingyenes limitet, automatikus újraindítást végez, opcionális figyelmeztetést küld 10 és 5 perccel a lejárat előtt, és a kézi újraindítógomb visszaállítja az időzítőt.
@@ -69,7 +71,7 @@ A Playit agentet a hivatalos `playit-cloud/playit-agent` kiadási tárhelyről t
 
 ## Kiadási verziók
 
-Az alkalmazás a `docs/version.txt` fájlból olvassa be a kiadási verziókat. Új kiadás előkészítésekor frissítsd benne a Linux-verziót, valamint a hozzá tartozó `APP_VERSION` értéket a `Linux/reszek/alap.py` fájlban. A verziófájl formátumát és a Windowsra vonatkozó útmutatót a [fő README](../README_hu.md#kiadási-verziók) tartalmazza.
+A jelenlegi Linux-verzió `v2.0.2L`. Az alkalmazás a `docs/version.txt` fájlból olvassa be a kiadási verziókat. Új kiadás előkészítésekor frissítsd benne a Linux-verziót, valamint a hozzá tartozó `APP_VERSION` értéket a `Linux/reszek/alap.py` fájlban. A verziófájl formátumát és a Windowsra vonatkozó útmutatót a [fő README](../README_hu.md#kiadási-verziók) tartalmazza.
 
 ## Letöltések
 

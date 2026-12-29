@@ -14,6 +14,7 @@ CubicLantern Server Manager is a PySide6 application for creating, configuring a
 - The app checks for a newer release at startup; release versions are maintained in `docs/version.txt` and in the platform source files.
 - Server properties editor, world manager, player management, backups, mods and plugins.
 - PumpkinMC is marked as recommended for low-end computers.
+- The player screen has search and refresh controls, online/offline status, and reversible ban and operator actions. Fabric mod management warns when Fabric API is missing; add it manually to the mods folder.
 - Playit and Pinggy tunnels can run separately or at the same time.
 - Playit keeps a stable address. Its free plan can have higher latency; a subscription is suited to long-running servers.
 - Pinggy needs no account and is simple for short sessions. Three free tunnels can run at once, but a new address is generated every 60 minutes.

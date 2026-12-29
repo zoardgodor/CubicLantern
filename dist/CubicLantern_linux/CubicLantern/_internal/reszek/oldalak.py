@@ -1363,9 +1363,15 @@ class jatekosoldal(QWidget):
         fo = QVBoxLayout(self)
         fo.setSpacing(14)
         fo.setContentsMargins(0, 0, 0, 0)
-        cim = QLabel(t("online_jatekosok"))
-        cim.setObjectName("alcim")
-        fo.addWidget(cim)
+        fejlec = QHBoxLayout()
+        self.keresomezo = QLineEdit()
+        self.keresomezo.setPlaceholderText(t("jatekos_kereses"))
+        self.keresomezo.textChanged.connect(self.jatekoslistafrissites)
+        fejlec.addWidget(self.keresomezo, 1)
+        frissitesgomb = QPushButton(t("frissites"))
+        frissitesgomb.clicked.connect(self.frissit)
+        fejlec.addWidget(frissitesgomb)
+        fo.addLayout(fejlec)
         self.jatekoslista = QListWidget()
         fo.addWidget(self.jatekoslista, 1)
         feherdoboz = QGroupBox(t("whitelist_kezeles"))
@@ -1402,6 +1408,7 @@ class jatekosoldal(QWidget):
         return self.szerver.mappa / ("allowlist.json" if self.bedrock else "whitelist.json")
 
     def frissit(self):
+        self.szerver.meta = metabetoltes(self.szerver.mappa)
         self.jatekoslistafrissites()
         kulcs = "allow-list" if self.bedrock else "white-list"
         be = self.tulajdonsagok().get(kulcs, "false").lower() == "true"
@@ -1421,31 +1428,81 @@ class jatekosoldal(QWidget):
             elem.setFlags(Qt.ItemFlag.NoItemFlags)
             self.jatekoslista.addItem(elem)
             return
+        keres = self.keresomezo.text().strip().casefold()
         for nev in nevek:
+            if keres and keres not in nev.casefold():
+                continue
             sor = QWidget()
             elrendezes = QHBoxLayout(sor)
             elrendezes.setContentsMargins(8, 4, 8, 4)
             online = nev in self.szerver.jatekosok
-            allapot = t("fut") if online else t("all")
+            allapot = t("online") if online else t("offline")
             elrendezes.addWidget(QLabel(nev), 1)
             elrendezes.addWidget(QLabel(("● " if online else "○ ") + allapot))
-            gombok = [("ban", "piros", lambda _=False, n=nev: self.szerver.parancs("ban " + n)),
-                      ("ipban", "piros", lambda _=False, n=nev: self.szerver.parancs("ban-ip " + n)),
-                      ("op", "", lambda _=False, n=nev: self.szerver.parancs("op " + n)),
+            tiltott = self.jatekoslista_elem("banned-players.json", nev)
+            iptiltott = nev.casefold() in {elem.casefold() for elem in self.szerver.meta.get("ipban_jatekosok", [])} or self.jatekoslista_elem("banned-ips.json", nev)
+            operator = self.jatekoslista_elem("ops.json", nev)
+            gombok = [("unban" if tiltott else "ban", "piros", lambda _=False, n=nev, aktiv=tiltott: self.jogosultsagvaltasa("banned-players.json", n, aktiv, "pardon", "ban")),
+                      ("ip_unban" if iptiltott else "ipban", "piros", lambda _=False, n=nev, aktiv=iptiltott: self.iptiltas(n, aktiv)),
+                      ("deop" if operator else "op", "", lambda _=False, n=nev, aktiv=operator: self.jogosultsagvaltasa("ops.json", n, aktiv, "deop", "op")),
                       ("adat_torles", "piros", lambda _=False, n=nev: self.adattorles(n))]
             for kulcs, stilus, muvelet in gombok:
                 gomb = QPushButton(t(kulcs))
                 if stilus:
                     gomb.setObjectName(stilus)
-                if self.bedrock and kulcs != "op":
+                if self.bedrock and kulcs not in ("op", "deop"):
                     gomb.setEnabled(False)
+                if kulcs in ("ipban", "ip_unban") and not self.szerver.fut():
+                    gomb.setEnabled(False)
+                    gomb.setToolTip(t("nem_fut_szerver"))
                 gomb.clicked.connect(muvelet)
+                if kulcs in ("unban", "ip_unban", "deop"):
+                    gomb.setObjectName("elsodleges")
+                if kulcs in ("ban", "ipban"):
+                    gomb.setObjectName("piros")
                 elrendezes.addWidget(gomb)
             elem = QListWidgetItem()
             elem.setSizeHint(sor.sizeHint())
             elem.setFlags(Qt.ItemFlag.NoItemFlags)
             self.jatekoslista.addItem(elem)
             self.jatekoslista.setItemWidget(elem, sor)
+
+    def iptiltas(self, nev, aktiv):
+        if not self.szerver.fut():
+            return
+        self.szerver.parancs(("pardon-ip " if aktiv else "ban-ip ") + nev)
+        nevek = self.szerver.meta.setdefault("ipban_jatekosok", [])
+        nevek = [elem for elem in nevek if elem.casefold() != nev.casefold()]
+        if not aktiv:
+            nevek.append(nev)
+        self.szerver.meta["ipban_jatekosok"] = nevek
+        self.szerver.metamentese()
+        QTimer.singleShot(1000, self.jatekoslistafrissites)
+
+    def jogosultsagvaltasa(self, fajlnev, nev, aktiv, visszavono, megad):
+        parancs = visszavono if aktiv else megad
+        if self.szerver.fut():
+            self.szerver.parancs(parancs + " " + nev)
+            QTimer.singleShot(1000, self.jatekoslistafrissites)
+            return
+        fajl = self.szerver.mappa / fajlnev
+        try:
+            adatok = json.loads(fajl.read_text(encoding="utf-8")) if fajl.exists() else []
+        except (OSError, json.JSONDecodeError):
+            adatok = []
+        if aktiv:
+            adatok = [elem for elem in adatok if not isinstance(elem, dict) or elem.get("name", "").casefold() != nev.casefold()]
+        else:
+            adatok.append({"uuid": self.jatekosuuid(nev) or "", "name": nev, "level": 4 if fajlnev == "ops.json" else 0, "bypassesPlayerLimit": False} if fajlnev == "ops.json" else {"uuid": self.jatekosuuid(nev) or "", "name": nev, "created": datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %z"), "source": "CubicLantern", "expires": "forever", "reason": "Banned by an operator."})
+        fajl.write_text(json.dumps(adatok, indent=2), encoding="utf-8")
+        self.jatekoslistafrissites()
+
+    def jatekoslista_elem(self, fajlnev, nev):
+        try:
+            adatok = json.loads((self.szerver.mappa / fajlnev).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return False
+        return any(isinstance(elem, dict) and elem.get("name", "").casefold() == nev.casefold() for elem in adatok)
 
     def jatekosuuid(self, nev):
         try:
@@ -1570,6 +1627,11 @@ class modoldal(QWidget):
         tipp.setObjectName("halvany")
         tipp.setWordWrap(True)
         fo.addWidget(tipp)
+        self.fabricfigyelmeztetes = QLabel(t("fabric_api_hianyzik"))
+        self.fabricfigyelmeztetes.setStyleSheet("color: #e5484d;")
+        self.fabricfigyelmeztetes.setWordWrap(True)
+        self.fabricfigyelmeztetes.setVisible(self.szerver.tipus() == "fabric" and not self.fabricapi_elerheto())
+        fo.addWidget(self.fabricfigyelmeztetes)
         gombok = QHBoxLayout()
         gombok.setSpacing(12)
         importgomb = QPushButton(t("import_gomb"))
@@ -1590,6 +1652,11 @@ class modoldal(QWidget):
         self.lista = QListWidget()
         fo.addWidget(self.lista, 1)
         self.frissit()
+
+    def fabricapi_elerheto(self):
+        if not self.mappa.exists():
+            return False
+        return any(fajl.is_file() and fajl.name.lower().endswith(".jar") and "fabric-api" in fajl.name.lower() for fajl in self.mappa.iterdir())
 
     def dragEnterEvent(self, esemeny):
         if esemeny.mimeData().hasUrls():
@@ -1616,6 +1683,7 @@ class modoldal(QWidget):
 
     def frissit(self):
         self.lista.clear()
+        self.fabricfigyelmeztetes.setVisible(self.szerver.tipus() == "fabric" and not self.fabricapi_elerheto())
         fajlok = []
         if self.mappa.exists():
             for ut in self.mappa.iterdir():

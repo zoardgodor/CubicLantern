@@ -11,6 +11,8 @@ This folder contains the Linux source, Linux dependencies, and Linux build tools
 - Update Paper, Purpur, Fabric, Forge, NeoForge and PumpkinMC server files without changing the configured Minecraft version.
 - Create a separate server for a newer Minecraft version while preserving the original server.
 - Edit server properties and manage worlds, players, backups, mods and plugins.
+- Show a loading indicator while opening a server. Search and refresh the player list, see online/offline status, and toggle bans and operator status.
+- Warn in red when a Fabric server is missing Fabric API. Add Fabric API manually to the mods folder; CubicLantern does not download it.
 - Configure Playit and up to three Pinggy tunnels per server; both services can run at the same time.
 - Configure TCP, UDP/Bedrock and HTTP Pinggy tunnels with editable local ports.
 - Pinggy runs in separate terminal windows, is supervised for its 60-minute free-plan limit, restarts automatically, can send optional 10- and 5-minute warnings, and has a manual restart control that resets the timer.
@@ -69,7 +71,7 @@ The Playit agent is downloaded from the official `playit-cloud/playit-agent` rel
 
 ## Release versions
 
-The app reads release versions from `docs/version.txt`. When preparing a release, update the Linux version there and the matching `APP_VERSION` in `Linux/reszek/alap.py`. See the [main README](../README.md#release-versions) for the version-file format and Windows instructions.
+The current Linux release version is `v2.0.2L`. The app reads release versions from `docs/version.txt`. When preparing a release, update the Linux version there and the matching `APP_VERSION` in `Linux/reszek/alap.py`. See the [main README](../README.md#release-versions) for the version-file format and Windows instructions.
 
 ## Releases
 
